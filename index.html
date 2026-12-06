@@ -45,7 +45,8 @@
       getAuth,
       signInAnonymously
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    // User-supplied Firebase configuration (put your API key value in apiKey)
+
+    // User-supplied Firebase configuration (put your API key value in apiKey or enter it in Admin Panel)
     const firebaseConfig = {
       apiKey: "",
       authDomain: "saffron-slate.firebaseapp.com",
@@ -562,7 +563,7 @@
           </span>
           <div id="admin-firebase-mini-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
             <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-500"></i>
-            <span id="admin-firebase-mini-text">Firebase Firestore: Connecting...</span>
+            <span id="admin-firebase-mini-text">Firebase Firestore: Not Configured</span>
           </div>
         </div>
 
@@ -879,14 +880,14 @@
                   <span>Google Firebase Cloud Firestore (Real-Time Sync)</span>
                 </span>
                 <span id="fb-connection-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
-                  Connecting...
+                  Not Configured
                 </span>
               </div>
 
               <div>
                 <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Connect Google Firebase Firestore Database</h2>
                 <p class="text-xs text-slate-500 leading-relaxed mt-1">
-                  Pre-configured for <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-slate-800">saffron-slate</code> or paste any <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-slate-800">firebaseConfig</code> snippet below.
+                  Enter your Firebase <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-slate-800">apiKey</code> once — it is automatically remembered across page reloads.
                 </p>
               </div>
 
@@ -897,29 +898,29 @@
                     Auto-Fill Fields ↓
                   </button>
                 </div>
-                <textarea id="fb-config-paste" rows="3" oninput="parsePastedFirebaseConfig(true)" placeholder='Paste: const firebaseConfig = { apiKey: "AIza...", authDomain: "your-app.firebaseapp.com", projectId: "your-app", storageBucket: "...", messagingSenderId: "...", appId: "1:..." };' class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-[11px] font-mono focus:outline-none focus:border-orange-500"></textarea>
+                <textarea id="fb-config-paste" rows="3" oninput="parsePastedFirebaseConfig(true)" placeholder='Paste: const firebaseConfig = { apiKey: "AIza...", authDomain: "saffron-slate.firebaseapp.com", projectId: "saffron-slate", storageBucket: "...", messagingSenderId: "...", appId: "1:..." };' class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-[11px] font-mono focus:outline-none focus:border-orange-500"></textarea>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">API Key (`apiKey`) *</label>
-                  <input type="text" id="fb-apikey" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">API Key (`apiKey`) * (Remembered on Reload)</label>
+                  <input type="text" id="fb-apikey" oninput="persistFirebaseConfigInputsOnType()" placeholder="Enter your Firebase API key once..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Project ID (`projectId`) *</label>
-                  <input type="text" id="fb-projectid" placeholder="saffron-slate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
+                  <input type="text" id="fb-projectid" oninput="persistFirebaseConfigInputsOnType()" placeholder="saffron-slate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Auth Domain (`authDomain`)</label>
-                  <input type="text" id="fb-authdomain" placeholder="saffron-slate.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
+                  <input type="text" id="fb-authdomain" oninput="persistFirebaseConfigInputsOnType()" placeholder="saffron-slate.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">App ID (`appId`)</label>
-                  <input type="text" id="fb-appid" placeholder="1:454918533350:web:..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
+                  <input type="text" id="fb-appid" oninput="persistFirebaseConfigInputsOnType()" placeholder="1:454918533350:web:..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Firestore Document Path (`collection/document`)</label>
-                  <input type="text" id="fb-docpath" value="restaurant_pos/main_state" placeholder="restaurant_pos/main_state" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
+                  <input type="text" id="fb-docpath" oninput="persistFirebaseConfigInputsOnType()" value="restaurant_pos/main_state" placeholder="restaurant_pos/main_state" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-orange-500" />
                 </div>
               </div>
 
@@ -966,45 +967,8 @@
             </div>
           </div>
 
-          <!-- Right: Two Copyable Firestore Security Rules + Silent Background Retry Engine -->
+          <!-- Right: Firestore Security Rules + Silent Background Retry Engine -->
           <div class="lg:col-span-5 flex flex-col gap-5">
-            <!-- Rule 1: Authorized Domain + Authenticated Session -->
-            <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-md space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold">
-                  <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                  <span>Rule 1: Authorized Domain + Auth Session</span>
-                </span>
-                <button type="button" onclick="copyFirestoreRule('rule-authorized-domain')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-slate-700 transition-colors">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  <span>Copy Rule 1</span>
-                </button>
-              </div>
-              <p class="text-[11px] text-slate-300 leading-relaxed">
-                Add only your site's domain in <strong>Authentication → Settings → Authorized domains</strong>, enable <strong>Anonymous</strong> sign-in, and publish:
-              </p>
-              <pre id="rule-authorized-domain" class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 font-mono text-[10px] text-emerald-300 overflow-x-auto leading-relaxed">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function isAuthorizedSiteOrigin() {
-      return request.auth != null
-        && (
-          request.auth.token.firebase.sign_in_provider == 'anonymous'
-          || request.auth.token.firebase.sign_in_provider != null
-        );
-    }
-
-    match /restaurant_pos/{docId} {
-      allow read, write: if isAuthorizedSiteOrigin();
-    }
-  }
-}</pre>
-            </div>
-
-            <!-- Rule 2: Allow-Listed Operator Account (Blocks Other Logins) -->
-          <!-- Right: Firestore Security Rules Helper & Silent Background Retry Engine -->
-          <div class="lg:col-span-5 flex flex-col gap-5">
-            <!-- Ready-to-Copy Firestore Rules -->
             <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-md space-y-3">
               <div class="flex items-center justify-between">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-400/15 border border-orange-400/30 text-orange-300 text-[11px] font-extrabold">
@@ -1046,7 +1010,6 @@ service cloud.firestore {
               </div>
             </div>
 
-            <!-- Silent Background Retry Engine Diagnostics Card -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 flex-1 flex flex-col justify-between">
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
@@ -1439,21 +1402,65 @@ service cloud.firestore {
     const HEAD_CHEF_SESSION_KEY = 'spice_saffron_chef_session_v1';
     const COMPLETED_RECALL_MS = 10000;
 
+    // Resilient storage helper that persists across reloads even inside sandboxed iframes (e.g., Google Sites)
+    function readPersistentItem(key) {
+      try {
+        const lsVal = localStorage.getItem(key);
+        if (lsVal !== null && lsVal !== undefined) return lsVal;
+      } catch (e) {}
+      try {
+        if (window.name && window.name.startsWith('SPICE_SAFFRON_STORE:')) {
+          const bag = JSON.parse(window.name.slice('SPICE_SAFFRON_STORE:'.length));
+          if (bag && Object.prototype.hasOwnProperty.call(bag, key)) {
+            return bag[key];
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function writePersistentItem(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {}
+      try {
+        let bag = {};
+        if (window.name && window.name.startsWith('SPICE_SAFFRON_STORE:')) {
+          bag = JSON.parse(window.name.slice('SPICE_SAFFRON_STORE:'.length)) || {};
+        }
+        bag[key] = value;
+        window.name = 'SPICE_SAFFRON_STORE:' + JSON.stringify(bag);
+      } catch (e) {}
+    }
+
+    function removePersistentItem(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+      try {
+        if (window.name && window.name.startsWith('SPICE_SAFFRON_STORE:')) {
+          const bag = JSON.parse(window.name.slice('SPICE_SAFFRON_STORE:'.length)) || {};
+          delete bag[key];
+          window.name = 'SPICE_SAFFRON_STORE:' + JSON.stringify(bag);
+        }
+      } catch (e) {}
+    }
+
     const DEFAULT_MENU = [
       { id: 'item-1', name: 'Paneer Tikka Burger', category: 'Burgers & Sandwiches', desc: 'Chargrilled tandoori paneer patty, mint mayo & pickled onions', price: 240, prepTime: 12 },
       { id: 'item-2', name: 'Truffle Masala Fries', category: 'Sides & Starters', desc: 'Crispy skin-on fries tossed in aromatic truffle spice dust', price: 180, prepTime: 8 },
       { id: 'item-3', name: 'Butter Chicken Bowl', category: 'Main Course', desc: 'Velvety makhani gravy served over fragrant jeera basmati rice', price: 380, prepTime: 18 },
       { id: 'item-4', name: 'Peri-Peri Grilled Sandwich', category: 'Burgers & Sandwiches', desc: 'Triple-layered sourdough with spiced veggies & melted cheddar', price: 210, prepTime: 10 },
       { id: 'item-5', name: 'Cold Coffee Frappe', category: 'Beverages', desc: 'Single-origin espresso blended with creamy vanilla ice cream', price: 160, prepTime: 5 },
-    function copyFirestoreRules() {
-      const rulesText = document.getElementById('firestore-rules-snippet')?.textContent || `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function hasAuthenticatedSession() {\n      return request.auth != null\n        && request.auth.token.firebase.sign_in_provider != null;\n    }\n\n    match /restaurant_pos/{docId} {\n      allow read, write: if hasAuthenticatedSession();\n    }\n\n    match /{document=**} {\n      allow read, write: if false;\n    }\n  }\n}`;
-      const ta = document.createElement('textarea');
-      ta.value = rulesText;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Firestore security rules copied to clipboard!', 'success');
+      { id: 'item-6', name: 'Chocolate Lava Brownie', category: 'Desserts', desc: 'Warm dark chocolate fondant with molten fudge center', price: 190, prepTime: 7 },
+    ];
+
+    function getSeedCustomers() {
+      const now = Date.now();
+      return [
+        { id: 'cust-1', name: 'Aarav Sharma', phone: '9876543210', points: 2.45, totalOrders: 3, totalSpent: 2450, source: 'Auto (Order)', lastOrderAt: now - 3600 * 1000 * 5 },
+        { id: 'cust-2', name: 'Priya Nair', phone: '9123456789', points: 1.12, totalOrders: 2, totalSpent: 1120, source: 'Auto (Order)', lastOrderAt: now - 3600 * 1000 * 24 }
+      ];
     }
 
     function getSeedOrders() {
@@ -1482,7 +1489,7 @@ service cloud.firestore {
     let persistenceEngine = {
       localDirty: false, localRetryCount: 0, localLastSavedAt: Date.now(), localLastError: null, simulateNextLocalError: false,
       fbConfig: {
-        apiKey: 'AIzaSyDHUFU-tB92dllhLIq36svMlgbvMnulGoA',
+        apiKey: '',
         authDomain: 'saffron-slate.firebaseapp.com',
         projectId: 'saffron-slate',
         storageBucket: 'saffron-slate.firebasestorage.app',
@@ -1490,7 +1497,7 @@ service cloud.firestore {
         appId: '1:454918533350:web:dc64ee383b09c3c165cb27'
       },
       fbDocPath: 'restaurant_pos/main_state', fbAutoSync: true, fbUseAnonAuth: true,
-      fbStatus: 'connecting', fbDirty: false, fbRetryCount: 0, fbInFlight: false, fbLastSyncAt: null, fbLastError: null, fbApplyingRemoteSnapshot: false
+      fbStatus: 'not_configured', fbDirty: false, fbRetryCount: 0, fbInFlight: false, fbLastSyncAt: null, fbLastError: null, fbApplyingRemoteSnapshot: false
     };
 
     let firebaseRuntime = { app: null, db: null, auth: null, unsubscribeSnapshot: null };
@@ -1506,12 +1513,22 @@ service cloud.firestore {
 
     function loadFirebaseConfigFromStorage() {
       const scriptCfg = window.FirebaseSDK?.firebaseConfig || {};
-      persistenceEngine.fbConfig = { ...persistenceEngine.fbConfig, ...scriptCfg, apiKey: scriptCfg.apiKey || persistenceEngine.fbConfig.apiKey };
+      persistenceEngine.fbConfig = {
+        ...persistenceEngine.fbConfig,
+        ...scriptCfg,
+        apiKey: scriptCfg.apiKey || ''
+      };
       try {
-        const raw = localStorage.getItem(FIREBASE_CFG_KEY);
+        const raw = readPersistentItem(FIREBASE_CFG_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.fbConfig) persistenceEngine.fbConfig = { ...persistenceEngine.fbConfig, ...parsed.fbConfig, apiKey: parsed.fbConfig.apiKey || persistenceEngine.fbConfig.apiKey };
+          if (parsed.fbConfig) {
+            persistenceEngine.fbConfig = {
+              ...persistenceEngine.fbConfig,
+              ...parsed.fbConfig,
+              apiKey: parsed.fbConfig.apiKey || persistenceEngine.fbConfig.apiKey || ''
+            };
+          }
           if (parsed.fbDocPath) persistenceEngine.fbDocPath = parsed.fbDocPath;
           if (typeof parsed.fbAutoSync === 'boolean') persistenceEngine.fbAutoSync = parsed.fbAutoSync;
           if (typeof parsed.fbUseAnonAuth === 'boolean') persistenceEngine.fbUseAnonAuth = parsed.fbUseAnonAuth;
@@ -1522,11 +1539,24 @@ service cloud.firestore {
 
     function saveFirebaseConfigToStorage() {
       try {
-        localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify({
-          fbConfig: persistenceEngine.fbConfig, fbDocPath: persistenceEngine.fbDocPath,
-          fbAutoSync: persistenceEngine.fbAutoSync, fbUseAnonAuth: persistenceEngine.fbUseAnonAuth, fbLastSyncAt: persistenceEngine.fbLastSyncAt
+        writePersistentItem(FIREBASE_CFG_KEY, JSON.stringify({
+          fbConfig: persistenceEngine.fbConfig,
+          fbDocPath: persistenceEngine.fbDocPath,
+          fbAutoSync: persistenceEngine.fbAutoSync,
+          fbUseAnonAuth: persistenceEngine.fbUseAnonAuth,
+          fbLastSyncAt: persistenceEngine.fbLastSyncAt
         }));
       } catch (e) {}
+    }
+
+    function persistFirebaseConfigInputsOnType() {
+      readFirebaseFormInputs();
+      if (hasValidFirebaseConfig() && persistenceEngine.fbStatus === 'not_configured') {
+        persistenceEngine.fbStatus = 'connecting';
+      } else if (!hasValidFirebaseConfig()) {
+        persistenceEngine.fbStatus = 'not_configured';
+      }
+      renderAdminSaveAndFirebaseStatus();
     }
 
     function hasValidFirebaseConfig() { return !!(persistenceEngine.fbConfig.apiKey && persistenceEngine.fbConfig.projectId); }
@@ -1549,7 +1579,7 @@ service cloud.firestore {
           persistenceEngine.simulateNextLocalError = false;
           throw new Error('Simulated storage write lock (testing silent retry)');
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        writePersistentItem(STORAGE_KEY, JSON.stringify(appState));
         persistenceEngine.localDirty = false; persistenceEngine.localRetryCount = 0; persistenceEngine.localLastSavedAt = Date.now(); persistenceEngine.localLastError = null;
         if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
         return true;
@@ -1579,11 +1609,11 @@ service cloud.firestore {
 
     window.addEventListener('online', () => { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true); } });
-    window.addEventListener('beforeunload', () => { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); });
+    window.addEventListener('beforeunload', () => { saveFirebaseConfigToStorage(); if (persistenceEngine.localDirty) flushLocalStorageQueue(true); });
 
     function loadStateFromStorage() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = readPersistentItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           appState.menu = Array.isArray(parsed.menu) ? parsed.menu : [...DEFAULT_MENU];
@@ -1622,6 +1652,9 @@ service cloud.firestore {
         persistenceEngine.localLastSavedAt = appState.lastSavedAt || Date.now();
         if (appState.orders.filter(o => o.status === 'waiting').length > prevWaitingCount && kitchenSoundEnabled) playNotificationChime();
         renderAllViews();
+      } else if (event.key === FIREBASE_CFG_KEY && event.newValue) {
+        loadFirebaseConfigFromStorage();
+        renderAdminSaveAndFirebaseStatus();
       }
     });
 
@@ -1699,7 +1732,7 @@ service cloud.firestore {
             if (Array.isArray(remote.customers)) appState.customers = remote.customers;
             if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) appState.pointsRedemptionRate = remote.pointsRedemptionRate;
             appState.lastSavedAt = remoteLastSaved;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); persistenceEngine.localDirty = false; persistenceEngine.localLastSavedAt = Date.now(); } catch (e) {}
+            try { writePersistentItem(STORAGE_KEY, JSON.stringify(appState)); persistenceEngine.localDirty = false; persistenceEngine.localLastSavedAt = Date.now(); } catch (e) {}
             persistenceEngine.fbApplyingRemoteSnapshot = false;
             if (appState.orders.filter(o => o.status === 'waiting').length > prevWaiting && kitchenSoundEnabled) playNotificationChime();
             resumeReceivedOrderTimers();
@@ -1724,7 +1757,8 @@ service cloud.firestore {
       if (appId) document.getElementById('fb-appid').value = appId;
       if (storageBucket) persistenceEngine.fbConfig.storageBucket = storageBucket;
       if (messagingSenderId) persistenceEngine.fbConfig.messagingSenderId = messagingSenderId;
-      if (!silent) showToast(apiKey && projectId ? 'Firebase config fields auto-filled! Click "Connect & Sync Firebase".' : 'Could not detect apiKey and projectId in pasted snippet.', apiKey && projectId ? 'success' : 'error');
+      persistFirebaseConfigInputsOnType();
+      if (!silent) showToast(apiKey && projectId ? 'Firebase config fields auto-filled & saved! Click "Connect & Sync Firebase".' : 'Could not detect apiKey and projectId in pasted snippet.', apiKey && projectId ? 'success' : 'error');
     }
 
     function readFirebaseFormInputs() {
@@ -1790,7 +1824,7 @@ service cloud.firestore {
             if (Array.isArray(remote.customers)) appState.customers = remote.customers;
             if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) appState.pointsRedemptionRate = remote.pointsRedemptionRate;
             appState.lastSavedAt = remoteLastSaved;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); persistenceEngine.localDirty = false; persistenceEngine.localLastSavedAt = Date.now(); } catch (e) {}
+            try { writePersistentItem(STORAGE_KEY, JSON.stringify(appState)); persistenceEngine.localDirty = false; persistenceEngine.localLastSavedAt = Date.now(); } catch (e) {}
             persistenceEngine.fbApplyingRemoteSnapshot = false;
             resumeReceivedOrderTimers();
             renderAllViews();
@@ -1910,9 +1944,11 @@ service cloud.firestore {
       await teardownFirebaseApps();
       persistenceEngine.fbConfig.apiKey = '';
       persistenceEngine.fbStatus = 'not_configured'; persistenceEngine.fbDirty = false; persistenceEngine.fbRetryCount = 0; persistenceEngine.fbLastError = null;
-      localStorage.removeItem(FIREBASE_CFG_KEY);
+      removePersistentItem(FIREBASE_CFG_KEY);
       const snippetEl = document.getElementById('fb-config-paste');
       if (snippetEl) snippetEl.value = '';
+      const apiKeyEl = document.getElementById('fb-apikey');
+      if (apiKeyEl) apiKeyEl.value = '';
       renderAdminSaveAndFirebaseStatus();
       showToast('Disconnected Firebase Firestore configuration.', 'info');
     }
@@ -1922,15 +1958,15 @@ service cloud.firestore {
       else { switchAdminTab('backup'); document.getElementById('fb-config-paste')?.focus(); showToast('Paste your Firebase Config to connect cloud sync.', 'info'); }
     }
 
-    function copyFirestoreRule(elementId) {
-      const rulesText = document.getElementById(elementId)?.textContent || '';
+    function copyFirestoreRules() {
+      const rulesText = document.getElementById('firestore-rules-snippet')?.textContent || `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function hasAuthenticatedSession() {\n      return request.auth != null\n        && request.auth.token.firebase.sign_in_provider != null;\n    }\n\n    match /restaurant_pos/{docId} {\n      allow read, write: if hasAuthenticatedSession();\n    }\n\n    match /{document=**} {\n      allow read, write: if false;\n    }\n  }\n}`;
       const ta = document.createElement('textarea');
       ta.value = rulesText;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast('Firestore security rule copied to clipboard!', 'success');
+      showToast('Firestore security rules copied to clipboard!', 'success');
     }
 
     function renderAdminSaveAndFirebaseStatus() {
@@ -2807,7 +2843,7 @@ service cloud.firestore {
 
     function resetDemoData() {
       openConfirmModal('Reset All Demo Data?', 'Restore default menu items, sample customers & loyalty points, sample orders, and clear active sessions?', () => {
-        localStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(CUSTOMER_SESSION_KEY); sessionStorage.removeItem(HEAD_CHEF_SESSION_KEY); loggedInHeadChef = null;
+        removePersistentItem(STORAGE_KEY); sessionStorage.removeItem(CUSTOMER_SESSION_KEY); sessionStorage.removeItem(HEAD_CHEF_SESSION_KEY); loggedInHeadChef = null;
         loadStateFromStorage(); enqueueBackgroundSave({ triggerCloud: true });
         customerSession = { hasEntered: false, orderType: 'Dine-In', fetchedTableNo: null, qrVerified: false, cart: [], specialNotes: '', customerName: '', customerPhone: '', useAvailablePoints: false, myOrderIds: [] };
         const urlTable = parseTableFromUrl();
