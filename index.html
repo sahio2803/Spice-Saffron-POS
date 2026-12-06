@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,7 +47,7 @@
       signInAnonymously
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-    // User-supplied Firebase configuration (apiKey is intentionally blank and not persisted across reloads)
+    // User-supplied Firebase configuration (apiKey is always blank on load and cleared on reload)
     const firebaseConfig = {
       apiKey: "",
       authDomain: "saffron-slate.firebaseapp.com",
@@ -1486,7 +1487,12 @@ service cloud.firestore {
     let customerSession = { hasEntered: false, orderType: 'Dine-In', fetchedTableNo: null, qrVerified: false, cart: [], specialNotes: '', customerName: '', customerPhone: '', useAvailablePoints: false, myOrderIds: [] };
 
     let persistenceEngine = {
-      localDirty: false, localRetryCount: 0, localLastSavedAt: Date.now(), localLastError: null, simulateNextLocalError: false,
+      localDirty: false,
+      localRetryCount: 0,
+      localLastSavedAt: Date.now(),
+      localLastError: null,
+      simulateNextLocalError: false,
+
       fbConfig: {
         apiKey: '',
         authDomain: 'saffron-slate.firebaseapp.com',
@@ -1495,22 +1501,109 @@ service cloud.firestore {
         messagingSenderId: '454918533350',
         appId: '1:454918533350:web:dc64ee383b09c3c165cb27'
       },
-      fbDocPath: 'restaurant_pos/main_state', fbAutoSync: true, fbUseAnonAuth: true,
-      fbStatus: 'not_configured', fbDirty: false, fbRetryCount: 0, fbInFlight: false, fbLastSyncAt: null, fbLastError: null, fbApplyingRemoteSnapshot: false
+      fbDocPath: 'restaurant_pos/main_state',
+      fbAutoSync: true,
+      fbUseAnonAuth: true,
+      fbStatus: 'not_configured',
+      fbDirty: false,
+      fbRetryCount: 0,
+      fbInFlight: false,
+      fbLastSyncAt: null,
+      fbLastError: null,
+      fbApplyingRemoteSnapshot: false
     };
 
-    let firebaseRuntime = { app: null, db: null, auth: null, unsubscribeSnapshot: null };
-    let loggedInHeadChef = null, currentView = 'customer', selectedCategory = 'All', mobileKitchenTab = 'waiting', kitchenSoundEnabled = true, cameraStream = null, adjustingCustomerId = null;
+    let firebaseRuntime = {
+      app: null,
+      db: null,
+      auth: null,
+      unsubscribeSnapshot: null
+    };
+
+    let loggedInHeadChef = null;
+    let currentView = 'customer';
+    let selectedCategory = 'All';
+    let mobileKitchenTab = 'waiting';
+    let kitchenSoundEnabled = true;
+    let cameraStream = null;
+    let adjustingCustomerId = null;
     const intakeTimers = {};
 
-    function roundPoints(val) { return Math.round((Number(val) + Number.EPSILON) * 1000) / 1000; }
-    function formatPoints(val) { return Number(roundPoints(val || 0).toFixed(3)).toString(); }
+    function roundPoints(val) {
+      return Math.round((Number(val) + Number.EPSILON) * 1000) / 1000;
+    }
+
+    function formatPoints(val) {
+      const rounded = roundPoints(val || 0);
+      return Number(rounded.toFixed(3)).toString();
+    }
+
     function formatCurrency(val) {
       const num = Math.round((Number(val) + Number.EPSILON) * 100) / 100;
       return Number.isInteger(num) ? `₹${num}` : `₹${num.toFixed(2)}`;
     }
 
-    // Never persist apiKey across reloads; only non-secret settings (docPath, autoSync, anonAuth, lastSyncAt)
+    function loadStateFromStorage() {
+      try {
+        const raw = readPersistentItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.menu = Array.isArray(parsed.menu) ? parsed.menu : [...DEFAULT_MENU];
+          appState.orders = Array.isArray(parsed.orders) ? parsed.orders : getSeedOrders();
+          appState.tables = Array.isArray(parsed.tables) ? parsed.tables : [1, 2, 3, 4];
+          appState.headChefs = Array.isArray(parsed.headChefs) ? parsed.headChefs : [];
+          appState.customers = Array.isArray(parsed.customers) ? parsed.customers : getSeedCustomers();
+          appState.pointsRedemptionRate = typeof parsed.pointsRedemptionRate === 'number' && parsed.pointsRedemptionRate > 0 ? parsed.pointsRedemptionRate : 100;
+          appState.lastSavedAt = parsed.lastSavedAt || Date.now();
+          persistenceEngine.localLastSavedAt = appState.lastSavedAt;
+        } else {
+          appState = {
+            menu: [...DEFAULT_MENU],
+            orders: getSeedOrders(),
+            tables: [1, 2, 3, 4],
+            headChefs: [],
+            customers: getSeedCustomers(),
+            pointsRedemptionRate: 100,
+            lastSavedAt: Date.now()
+          };
+          enqueueBackgroundSave({ triggerCloud: false });
+        }
+      } catch (err) {
+        console.error('Error loading storage:', err);
+      }
+    }
+
+    function loadCustomerSession() {
+      try {
+        const raw = sessionStorage.getItem(CUSTOMER_SESSION_KEY);
+        if (raw) customerSession = { ...customerSession, ...JSON.parse(raw) };
+        const chefRaw = sessionStorage.getItem(HEAD_CHEF_SESSION_KEY);
+        if (chefRaw) loggedInHeadChef = JSON.parse(chefRaw);
+      } catch (e) {}
+    }
+
+    function saveCustomerSession() {
+      try { sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(customerSession)); } catch (e) {}
+    }
+
+    function saveHeadChefSession() {
+      try {
+        if (loggedInHeadChef) sessionStorage.setItem(HEAD_CHEF_SESSION_KEY, JSON.stringify(loggedInHeadChef));
+        else sessionStorage.removeItem(HEAD_CHEF_SESSION_KEY);
+      } catch (e) {}
+    }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY && event.newValue) {
+        const prevWaitingCount = appState.orders.filter(o => o.status === 'waiting').length;
+        appState = JSON.parse(event.newValue);
+        persistenceEngine.localLastSavedAt = appState.lastSavedAt || Date.now();
+        if (appState.orders.filter(o => o.status === 'waiting').length > prevWaitingCount && kitchenSoundEnabled) playNotificationChime();
+        renderAllViews();
+      }
+    });
+
+    // Never persist apiKey across reloads; clear any legacy saved apiKey on startup
     function loadFirebaseConfigFromStorage() {
       const scriptCfg = window.FirebaseSDK?.firebaseConfig || {};
       persistenceEngine.fbConfig = {
@@ -1526,8 +1619,17 @@ service cloud.firestore {
           if (typeof parsed.fbAutoSync === 'boolean') persistenceEngine.fbAutoSync = parsed.fbAutoSync;
           if (typeof parsed.fbUseAnonAuth === 'boolean') persistenceEngine.fbUseAnonAuth = parsed.fbUseAnonAuth;
           if (parsed.fbLastSyncAt) persistenceEngine.fbLastSyncAt = parsed.fbLastSyncAt;
+          if (parsed.fbConfig?.apiKey) {
+            saveFirebaseConfigToStorage();
+          }
         }
       } catch (e) {}
+
+      const apiKeyEl = document.getElementById('fb-apikey');
+      if (apiKeyEl) apiKeyEl.value = '';
+      const pasteEl = document.getElementById('fb-config-paste');
+      if (pasteEl) pasteEl.value = '';
+
       persistenceEngine.fbStatus = 'not_configured';
     }
 
@@ -1540,6 +1642,17 @@ service cloud.firestore {
           fbLastSyncAt: persistenceEngine.fbLastSyncAt
         }));
       } catch (e) {}
+    }
+
+    function clearEphemeralFirebaseCredentials() {
+      persistenceEngine.fbConfig.apiKey = '';
+      if (window.FirebaseSDK?.firebaseConfig) {
+        window.FirebaseSDK.firebaseConfig.apiKey = '';
+      }
+      const apiKeyEl = document.getElementById('fb-apikey');
+      if (apiKeyEl) apiKeyEl.value = '';
+      const pasteEl = document.getElementById('fb-config-paste');
+      if (pasteEl) pasteEl.value = '';
     }
 
     function syncFirebaseConfigInputsInMemory() {
@@ -1602,51 +1715,16 @@ service cloud.firestore {
 
     window.addEventListener('online', () => { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true); } });
-    window.addEventListener('beforeunload', () => { saveFirebaseConfigToStorage(); if (persistenceEngine.localDirty) flushLocalStorageQueue(true); });
-
-    function loadStateFromStorage() {
-      try {
-        const raw = readPersistentItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState.menu = Array.isArray(parsed.menu) ? parsed.menu : [...DEFAULT_MENU];
-          appState.orders = Array.isArray(parsed.orders) ? parsed.orders : getSeedOrders();
-          appState.tables = Array.isArray(parsed.tables) ? parsed.tables : [1, 2, 3, 4];
-          appState.headChefs = Array.isArray(parsed.headChefs) ? parsed.headChefs : [];
-          appState.customers = Array.isArray(parsed.customers) ? parsed.customers : getSeedCustomers();
-          appState.pointsRedemptionRate = typeof parsed.pointsRedemptionRate === 'number' && parsed.pointsRedemptionRate > 0 ? parsed.pointsRedemptionRate : 100;
-          appState.lastSavedAt = parsed.lastSavedAt || Date.now();
-          persistenceEngine.localLastSavedAt = appState.lastSavedAt;
-        } else {
-          appState = { menu: [...DEFAULT_MENU], orders: getSeedOrders(), tables: [1, 2, 3, 4], headChefs: [], customers: getSeedCustomers(), pointsRedemptionRate: 100, lastSavedAt: Date.now() };
-          enqueueBackgroundSave({ triggerCloud: false });
-        }
-      } catch (err) { console.error('Error loading storage:', err); }
-    }
-
-    function loadCustomerSession() {
-      try {
-        const raw = sessionStorage.getItem(CUSTOMER_SESSION_KEY);
-        if (raw) customerSession = { ...customerSession, ...JSON.parse(raw) };
-        const chefRaw = sessionStorage.getItem(HEAD_CHEF_SESSION_KEY);
-        if (chefRaw) loggedInHeadChef = JSON.parse(chefRaw);
-      } catch (e) {}
-    }
-
-    function saveCustomerSession() { try { sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(customerSession)); } catch (e) {} }
-    function saveHeadChefSession() {
-      try { if (loggedInHeadChef) sessionStorage.setItem(HEAD_CHEF_SESSION_KEY, JSON.stringify(loggedInHeadChef)); else sessionStorage.removeItem(HEAD_CHEF_SESSION_KEY); } catch (e) {}
-    }
-
-    window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY && event.newValue) {
-        const prevWaitingCount = appState.orders.filter(o => o.status === 'waiting').length;
-        appState = JSON.parse(event.newValue);
-        persistenceEngine.localLastSavedAt = appState.lastSavedAt || Date.now();
-        if (appState.orders.filter(o => o.status === 'waiting').length > prevWaitingCount && kitchenSoundEnabled) playNotificationChime();
-        renderAllViews();
-      } else if (event.key === FIREBASE_CFG_KEY && event.newValue) {
-        loadFirebaseConfigFromStorage();
+    window.addEventListener('beforeunload', () => {
+      clearEphemeralFirebaseCredentials();
+      saveFirebaseConfigToStorage();
+      if (persistenceEngine.localDirty) flushLocalStorageQueue(true);
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        clearEphemeralFirebaseCredentials();
+        teardownFirebaseApps();
+        persistenceEngine.fbStatus = 'not_configured';
         renderAdminSaveAndFirebaseStatus();
       }
     });
