@@ -147,14 +147,7 @@
           <div class="flex items-center gap-1 shrink-0">
             <select id="sim-table-select" onchange="simulateUrlTable(this.value)" class="bg-slate-950 border border-slate-700 text-slate-200 text-[11px] rounded-lg px-2 py-1 focus:outline-none focus:border-amber-400">
               <option value="">Direct Open (No QR)</option>
-              <option value="1">Open ?table=1</option>
-              <option value="2">Open ?table=2</option>
-              <option value="3">Open ?table=3</option>
-              <option value="4">Open ?table=4</option>
             </select>
-            <button onclick="resetDemoData()" title="Reset Demo Data" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            </button>
           </div>
         </div>
       </div>
@@ -2125,9 +2118,20 @@ service cloud.firestore {
     function updateSimulatorBarDisplay() {
       const tableParam = parseTableFromUrl();
       const urlDisplay = document.getElementById('sim-url-display'), simSelect = document.getElementById('sim-table-select');
-      if (tableParam) { urlDisplay.textContent = `${window.location.pathname}?table=${tableParam}`; if ([...simSelect.options].some(o => o.value === tableParam)) simSelect.value = tableParam; }
-      else { urlDisplay.textContent = `${window.location.pathname} (Direct)`; simSelect.value = ''; }
+      if (simSelect) {
+        const sortedTables = [...new Set(appState.tables.map(Number).filter(n => !isNaN(n)))].sort((a, b) => a - b);
+        simSelect.innerHTML = `<option value="">Direct Open (No QR)</option>` +
+          sortedTables.map(t => `<option value="${t}">Open ?table=${t}</option>`).join('');
+      }
+      if (tableParam) {
+        urlDisplay.textContent = `${window.location.pathname}?table=${tableParam}`;
+        if (simSelect && [...simSelect.options].some(o => o.value === tableParam)) simSelect.value = tableParam;
+      } else {
+        urlDisplay.textContent = `${window.location.pathname} (Direct)`;
+        if (simSelect) simSelect.value = '';
+      }
     }
+
 
     function resumeReceivedOrderTimers() {
       appState.orders.forEach(order => { if (order.status === 'received') scheduleOrderToKitchenWaiting(order.id, Math.max(800, 3200 - (Date.now() - order.createdAt))); });
@@ -2913,20 +2917,10 @@ service cloud.firestore {
       } catch (e) {}
     }
 
-    function resetDemoData() {
-      openConfirmModal('Reset All Demo Data?', 'Restore default menu items, sample customers & loyalty points, sample orders, and clear active sessions?', () => {
-        removePersistentItem(STORAGE_KEY); sessionStorage.removeItem(CUSTOMER_SESSION_KEY); sessionStorage.removeItem(HEAD_CHEF_SESSION_KEY); loggedInHeadChef = null;
-        loadStateFromStorage(); enqueueBackgroundSave({ triggerCloud: true });
-        customerSession = { hasEntered: false, orderType: 'Dine-In', fetchedTableNo: null, qrVerified: false, cart: [], specialNotes: '', customerName: '', customerPhone: '', useAvailablePoints: false, myOrderIds: [] };
-        const urlTable = parseTableFromUrl();
-        if (urlTable) applyScannedTable(urlTable, true); else renderAllViews();
-        closeConfirmModal(); showToast('Demo data restored to defaults.', 'success');
-      });
-    }
-
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     function renderAllViews() {
+      updateSimulatorBarDisplay();
       renderCustomerPage(); renderKitchenPage(); renderAdminPage();
       if (!document.getElementById('completed-archive-modal').classList.contains('hidden')) renderCompletedArchiveList();
     }
