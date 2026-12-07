@@ -22,7 +22,7 @@ A fast, zero-dependency restaurant ordering, Kitchen Display System (KDS), and l
 
 ---
 
-###🛠️ Tech Stack
+### 🛠️ Tech Stack
 
 - **Architecture: Self-contained single-file HTML5, Tailwind CSS, and Vanilla JavaScript (ES6+)
 
