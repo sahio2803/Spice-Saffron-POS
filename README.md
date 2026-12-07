@@ -1,4 +1,4 @@
-🍽️ Spice & Saffron POS
+#🍽️ Spice & Saffron POS
 
 Real-Time QR Dine-In Ordering · Kitchen Display System (KDS) · Loyalty Points & Firebase Cloud POS
 
