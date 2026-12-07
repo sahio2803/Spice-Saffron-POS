@@ -1,6 +1,7 @@
 🍽️ Spice & Saffron POS
 
 A fast, zero-dependency restaurant ordering, Kitchen Display System (KDS), and loyalty POS suite—powered by a self-contained single-file HTML/CSS/JavaScript architecture and real-time Google Firebase Cloud Firestore synchronization.
+---
 
 🌐 Live Web App: https://sahio2803.github.io/Spice-Saffron-POS/
 
