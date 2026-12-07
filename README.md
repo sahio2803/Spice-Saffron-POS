@@ -38,6 +38,6 @@ A fast, zero-dependency restaurant ordering, Kitchen Display System (KDS), and l
 
 - **Live At:** https://sahio2803.github.io/Spice-Saffron-POS/.
 
-- **Use the top bar to switch between Customer Page, Kitchen Page (KDS), and Admin Panel.**
+- **Use the top bar to switch between 'Customer Page', 'Kitchen Page (KDS)', and 'Admin Panel'.**
 
-- **Open Admin Panel → Data & Firebase Cloud, enter your Firebase apiKey (cleared automatically on reload), and click Connect & Sync Firebase for multi-device sync.
+- **Open Admin Panel → Data & Firebase Cloud, enter your Firebase apiKey (cleared automatically on reload), and click Connect & Sync Firebase for multi-device sync.**
