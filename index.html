@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -116,8 +115,10 @@
             <i data-lucide="utensils" class="w-5 h-5"></i>
           </div>
           <div>
-            <span class="font-extrabold tracking-tight text-base sm:text-lg leading-none block">Spice &amp; Saffron POS</span>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold tracking-tight text-base sm:text-lg leading-none">Spice &amp; Saffron POS</span>
               <span id="app-version-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/30 tracking-wide">v3.1</span>
+            </div>
             <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">QR Dine-In · Loyalty Points · Kitchen KDS · Admin POS</p>
           </div>
         </div>
@@ -143,11 +144,6 @@
           <div class="flex items-center gap-1.5 text-slate-300 truncate">
             <i data-lucide="link" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
             <span id="sim-url-display" class="font-mono text-[11px] text-amber-300 truncate max-w-[165px] sm:max-w-[200px]">/?</span>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <select id="sim-table-select" onchange="simulateUrlTable(this.value)" class="bg-slate-950 border border-slate-700 text-slate-200 text-[11px] rounded-lg px-2 py-1 focus:outline-none focus:border-amber-400">
-              <option value="">Direct Open (No QR)</option>
-            </select>
           </div>
         </div>
       </div>
@@ -2116,22 +2112,16 @@ service cloud.firestore {
     }
 
     function updateSimulatorBarDisplay() {
-      const tableParam = parseTableFromUrl();
-      const urlDisplay = document.getElementById('sim-url-display'), simSelect = document.getElementById('sim-table-select');
-      if (simSelect) {
-        const sortedTables = [...new Set(appState.tables.map(Number).filter(n => !isNaN(n)))].sort((a, b) => a - b);
-        simSelect.innerHTML = `<option value="">Direct Open (No QR)</option>` +
-          sortedTables.map(t => `<option value="${t}">Open ?table=${t}</option>`).join('');
-      }
-      if (tableParam) {
-        urlDisplay.textContent = `${window.location.pathname}?table=${tableParam}`;
-        if (simSelect && [...simSelect.options].some(o => o.value === tableParam)) simSelect.value = tableParam;
-      } else {
-        urlDisplay.textContent = `${window.location.pathname} (Direct)`;
-        if (simSelect) simSelect.value = '';
+      const tableParam = parseTableFromUrl() || (customerSession.orderType === 'Dine-In' && customerSession.fetchedTableNo ? customerSession.fetchedTableNo : null);
+      const urlDisplay = document.getElementById('sim-url-display');
+      const siteBaseUrl = 'https://sahio2803.github.io/Spice-Saffron-POS/';
+      if (urlDisplay) {
+        urlDisplay.textContent = tableParam
+          ? `${siteBaseUrl}?table=${tableParam}`
+          : siteBaseUrl;
+        urlDisplay.title = urlDisplay.textContent;
       }
     }
-
 
     function resumeReceivedOrderTimers() {
       appState.orders.forEach(order => { if (order.status === 'received') scheduleOrderToKitchenWaiting(order.id, Math.max(800, 3200 - (Date.now() - order.createdAt))); });
