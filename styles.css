@@ -1,0 +1,41 @@
+::-webkit-scrollbar {
+width: 6px;
+height: 6px;
+}
+​::-webkit-scrollbar-track {
+background: transparent;
+}
+​::-webkit-scrollbar-thumb {
+background: #cbd5e1;
+border-radius: 9999px;
+}
+​::-webkit-scrollbar-thumb:hover {
+background: #94a3b8;
+}
+​@keyframes scanline {
+0% { transform: translateY(0%); }
+50% { transform: translateY(180px); }
+100% { transform: translateY(0%); }
+}
+​.animate-scanline {
+animation: scanline 2.4s ease-in-out infinite;
+}
+​@media print {
+body * {
+visibility: hidden;
+}
+​#print-qr-area,
+#print-qr-area * {
+visibility: visible;
+}
+​#print-qr-area {
+position: fixed;
+inset: 0;
+display: flex !important;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+background: white;
+z-index: 9999;
+}
+}
