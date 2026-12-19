@@ -29,7 +29,7 @@
   <!-- Lucide Icons via CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- Firebase JS SDK v11.0.2 (App, Firestore, Auth) via Module Loader -->
+  <!-- Firebase JS SDK v11.0.2 (Core Module Loader — apiKey intentionally blank & never persisted) -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
@@ -47,7 +47,7 @@
       signInAnonymously
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-    // User-supplied Firebase configuration (apiKey is always blank on load and cleared on reload)
+    // Leave apiKey blank so users enter it each session (never persisted across reloads)
     const firebaseConfig = {
       apiKey: "",
       authDomain: "saffron-slate.firebaseapp.com",
@@ -77,37 +77,14 @@
     window.dispatchEvent(new Event("firebase-sdk-ready"));
   </script>
 
-  <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    @keyframes scanline {
-      0% { transform: translateY(0%); }
-      50% { transform: translateY(180px); }
-      100% { transform: translateY(0%); }
-    }
-    .animate-scanline { animation: scanline 2.4s ease-in-out infinite; }
-    @media print {
-      body * { visibility: hidden; }
-      #print-qr-area, #print-qr-area * { visibility: visible; }
-      #print-qr-area {
-        position: fixed;
-        inset: 0;
-        display: flex !important;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        z-index: 9999;
-      }
-    }
-  </style>
+  <!-- External Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-slate-900">
 
   <div id="print-qr-area" class="hidden"></div>
 
+  <!-- TOP GLOBAL NAVIGATION & VIEW SWITCHER -->
   <header class="sticky top-0 z-40 bg-slate-950 text-white border-b border-slate-800 shadow-lg">
     <div class="max-w-7xl mx-auto px-3 sm:px-6">
       <div class="flex flex-wrap items-center justify-between gap-2.5 py-2.5">
@@ -124,7 +101,7 @@
           </div>
         </div>
 
-        <nav class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800" aria-label="Role Switcher">
+        <nav id="main-role-nav" class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800" aria-label="Role Switcher">
           <button onclick="switchView('customer')" id="nav-customer" class="nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all">
             <i data-lucide="smartphone" class="w-4 h-4"></i>
             <span>Customer Page</span>
@@ -141,11 +118,15 @@
           </button>
         </nav>
 
-        <div class="flex items-center gap-1.5 text-xs bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-xl w-full lg:w-auto justify-between lg:justify-end">
+        <div class="flex items-center gap-2 text-xs bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-xl w-full lg:w-auto justify-between lg:justify-end">
           <div class="flex items-center gap-1.5 text-slate-300 truncate">
             <i data-lucide="link" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-            <span id="sim-url-display" class="font-mono text-[11px] text-amber-300 truncate max-w-[165px] sm:max-w-[200px]">/?</span>
+            <span id="sim-url-display" class="font-mono text-[11px] text-amber-300 truncate max-w-[240px] sm:max-w-[300px]">https://sahio2803.github.io/Spice-Saffron-POS/</span>
           </div>
+          <button id="guest-staff-unlock-btn" onclick="toggleGuestRoleLock()" title="Unlock Staff & Admin Views" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[10px] font-extrabold transition-colors shrink-0">
+            <i data-lucide="shield" class="w-3 h-3"></i>
+            <span>Staff Mode</span>
+          </button>
         </div>
       </div>
     </div>
@@ -261,10 +242,18 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-7 xl:col-span-8 space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-              <div class="relative">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="menu-search-input" oninput="renderCustomerMenu()" placeholder="Search dishes, paneer burger, fries, butter chicken, frappe..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-amber-500 transition-colors" />
+            <div class="sticky top-[58px] sm:top-[62px] z-20 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2.5">
+              <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="menu-search-input" oninput="renderCustomerMenu()" placeholder="Search dishes, paneer burger, fries, butter chicken, frappe..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-amber-500 transition-colors" />
+                </div>
+                <button type="button" id="veg-only-filter-btn" onclick="toggleVegOnlyFilter()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-slate-700 text-xs font-extrabold transition-all shrink-0">
+                  <span class="w-3.5 h-3.5 rounded-sm border border-emerald-600 flex items-center justify-center">
+                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                  </span>
+                  <span>Veg Only</span>
+                </button>
               </div>
               <div id="menu-category-pills" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
             </div>
@@ -274,7 +263,7 @@
 
           <div class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20">
             <div id="customer-cart-panel" class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-              <div class="bg-slate-950 text-white px-5 py-4 flex items-center justify-between">
+              <div class="bg-slate-950 text-white px-5 py-3.5 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <i data-lucide="shopping-cart" class="w-5 h-5 text-amber-400"></i>
                   <h2 class="font-bold text-base">Your Order Cart</h2>
@@ -282,35 +271,33 @@
                 <span id="cart-item-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950">0 items</span>
               </div>
 
-              <div class="p-5 space-y-4">
-                <div id="cart-items-container" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1"></div>
+              <div class="p-4 sm:p-5 space-y-3.5">
+                <div id="cart-items-container" class="space-y-2 max-h-[190px] overflow-y-auto pr-1"></div>
 
-                <div class="space-y-1">
-                  <label for="cart-special-notes" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                    <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i>
-                    <span>Kitchen Notes (Optional)</span>
-                  </label>
-                  <input type="text" id="cart-special-notes" oninput="updateCustomerNotes(this.value)" placeholder="e.g., Extra spicy, no onions, extra dip..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:bg-white focus:border-amber-500" />
-                </div>
-
-                <div class="pt-3 border-t border-slate-100 space-y-2">
-                  <div class="flex items-center justify-between">
-                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Order Type</label>
-                    <span id="cart-table-indicator" class="text-xs font-bold text-emerald-700"></span>
+                <div class="pt-2.5 border-t border-slate-100 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 flex-1">
+                      <button type="button" onclick="setCustomerOrderType('Dine-In')" id="cart-type-dinein" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all">
+                        <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+                        <span id="cart-dinein-text">Dine-In</span>
+                      </button>
+                      <button type="button" onclick="setCustomerOrderType('Parcel')" id="cart-type-parcel" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all">
+                        <i data-lucide="package" class="w-3.5 h-3.5"></i>
+                        <span>Parcel</span>
+                      </button>
+                    </div>
+                    <button type="button" onclick="toggleCartNotesDrawer()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-slate-700 text-xs font-bold transition-colors shrink-0">
+                      <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-amber-600"></i>
+                      <span id="cart-notes-toggle-label">+ Note</span>
+                    </button>
                   </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="setCustomerOrderType('Dine-In')" id="cart-type-dinein" class="py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
-                      <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
-                      <span id="cart-dinein-text">Dine-In</span>
-                    </button>
-                    <button type="button" onclick="setCustomerOrderType('Parcel')" id="cart-type-parcel" class="py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
-                      <i data-lucide="package" class="w-3.5 h-3.5"></i>
-                      <span>Parcel</span>
-                    </button>
+                  <span id="cart-table-indicator" class="hidden"></span>
+                  <div id="cart-notes-drawer" class="hidden">
+                    <input type="text" id="cart-special-notes" oninput="updateCustomerNotes(this.value)" placeholder="Kitchen instructions: Extra spicy, no onions, extra dip..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:bg-white focus:border-amber-500" />
                   </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="pt-2.5 border-t border-slate-100 space-y-2">
                   <div class="flex items-center justify-between">
                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                       <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600"></i>
@@ -327,7 +314,7 @@
                   </div>
                   <p id="checkout-phone-error" class="hidden text-[11px] font-bold text-rose-600"></p>
 
-                  <div id="checkout-loyalty-box" class="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-200 space-y-2">
+                  <div id="checkout-loyalty-box" class="p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-200 space-y-1.5">
                     <div class="flex items-center justify-between text-xs">
                       <span class="font-bold text-slate-700 flex items-center gap-1.5">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
@@ -350,50 +337,37 @@
 
                 <div class="space-y-1.5 pt-2 border-t border-slate-100">
                   <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Payment Option</label>
-                  <div class="grid grid-cols-1 gap-1.5" id="payment-options-group">
-                    <label class="payment-radio-card cursor-pointer flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:border-amber-400 transition-all">
-                      <div class="flex items-center gap-2">
-                        <input type="radio" name="paymentMethod" value="Online" checked onchange="updatePaymentCardStyles()" class="accent-amber-500 w-3.5 h-3.5" />
-                        <i data-lucide="smartphone-nfc" class="w-3.5 h-3.5 text-indigo-600"></i>
-                        <span class="text-xs font-bold text-slate-800">Online (UPI / Card)</span>
-                      </div>
-                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Instant</span>
+                  <div class="grid grid-cols-3 gap-1.5" id="payment-options-group">
+                    <label class="payment-radio-card cursor-pointer flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 hover:border-amber-400 transition-all">
+                      <input type="radio" name="paymentMethod" value="Online" checked onchange="updatePaymentCardStyles()" class="sr-only" />
+                      <i data-lucide="smartphone-nfc" class="w-4 h-4 text-indigo-600 mb-0.5"></i>
+                      <span class="text-[11px] font-extrabold text-slate-800 leading-tight">Online UPI</span>
                     </label>
 
-                    <label class="payment-radio-card cursor-pointer flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:border-amber-400 transition-all">
-                      <div class="flex items-center gap-2">
-                        <input type="radio" name="paymentMethod" value="Cash at Table" onchange="updatePaymentCardStyles()" class="accent-amber-500 w-3.5 h-3.5" />
-                        <i data-lucide="banknote" class="w-3.5 h-3.5 text-emerald-600"></i>
-                        <span class="text-xs font-bold text-slate-800">Cash at Table</span>
-                      </div>
-                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Server</span>
+                    <label class="payment-radio-card cursor-pointer flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 hover:border-amber-400 transition-all">
+                      <input type="radio" name="paymentMethod" value="Cash at Table" onchange="updatePaymentCardStyles()" class="sr-only" />
+                      <i data-lucide="banknote" class="w-4 h-4 text-emerald-600 mb-0.5"></i>
+                      <span class="text-[11px] font-extrabold text-slate-800 leading-tight">Cash Table</span>
                     </label>
 
-                    <label class="payment-radio-card cursor-pointer flex items-center justify-between p-2 rounded-xl border border-slate-200 hover:border-amber-400 transition-all">
-                      <div class="flex items-center gap-2">
-                        <input type="radio" name="paymentMethod" value="Pay at Counter" onchange="updatePaymentCardStyles()" class="accent-amber-500 w-3.5 h-3.5" />
-                        <i data-lucide="store" class="w-3.5 h-3.5 text-amber-600"></i>
-                        <span class="text-xs font-bold text-slate-800">Pay at Counter</span>
-                      </div>
-                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Desk</span>
+                    <label class="payment-radio-card cursor-pointer flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 hover:border-amber-400 transition-all">
+                      <input type="radio" name="paymentMethod" value="Pay at Counter" onchange="updatePaymentCardStyles()" class="sr-only" />
+                      <i data-lucide="store" class="w-4 h-4 text-amber-600 mb-0.5"></i>
+                      <span class="text-[11px] font-extrabold text-slate-800 leading-tight">Counter</span>
                     </label>
                   </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-200 space-y-2">
+                <div class="pt-2.5 border-t border-slate-200 space-y-1.5">
                   <div class="flex items-center justify-between text-xs text-slate-500">
-                    <span>Subtotal</span>
+                    <span>Subtotal · Est. <strong id="cart-est-time" class="text-slate-700">0 mins</strong></span>
                     <span id="cart-subtotal-price" class="font-bold text-slate-700">₹0</span>
                   </div>
                   <div id="cart-discount-row" class="hidden flex items-center justify-between text-xs text-emerald-700 font-bold">
                     <span id="cart-discount-label">Points Redeemed (0 pts)</span>
                     <span id="cart-discount-amount">-₹0</span>
                   </div>
-                  <div class="flex items-center justify-between text-xs text-slate-500">
-                    <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Est. Prep Time</span>
-                    <span id="cart-est-time" class="font-bold text-slate-700">0 mins</span>
-                  </div>
-                  <div class="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 rounded-lg text-emerald-900">
+                  <div class="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg text-emerald-900">
                     <span class="font-bold flex items-center gap-1">
                       <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-600"></i>
                       Points Earned (Payable ÷ 1000)
@@ -459,6 +433,14 @@
             <i data-lucide="lock" id="kitchen-archive-lock-icon" class="w-3.5 h-3.5 text-slate-400"></i>
           </button>
         </div>
+      </div>
+
+      <div id="kitchen-allday-strip" class="hidden bg-slate-950 text-white rounded-2xl border border-slate-800 px-4 py-3 shadow-sm flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider shrink-0">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>All-Day Active Batch:</span>
+        </span>
+        <div id="kitchen-allday-items" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
 
       <div class="grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1 rounded-xl lg:hidden">
@@ -543,7 +525,6 @@
         </div>
       </div>
 
-      <!-- Admin-Only Storage, Background Retry & Firebase Firestore Status Strip -->
       <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
           <div id="admin-storage-status-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -555,7 +536,7 @@
           </span>
           <div id="admin-firebase-mini-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
             <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-500"></i>
-            <span id="admin-firebase-mini-text">Firebase Firestore: Not Configured</span>
+            <span id="admin-firebase-mini-text">Firebase Firestore: Enter API Key</span>
           </div>
         </div>
 
@@ -575,7 +556,36 @@
         </div>
       </div>
 
-      <!-- Admin Tab 1: Menu & Live Queue -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total POS Revenue</span>
+            <span id="admin-kpi-revenue" class="text-2xl font-extrabold text-slate-900 mt-0.5 block">₹0</span>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="indian-rupee" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Active Kitchen Queue</span>
+            <span id="admin-kpi-active-orders" class="text-2xl font-extrabold text-amber-600 mt-0.5 block">0</span>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
+            <i data-lucide="flame" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total Loyalty Points Held</span>
+            <span id="admin-kpi-total-points" class="text-2xl font-mono font-extrabold text-indigo-700 mt-0.5 block">0 pts</span>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
       <div id="admin-panel-menu" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
@@ -590,15 +600,25 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">Food / Dish Name *</label>
               <input type="text" id="food-name" required placeholder="e.g., Hyderabadi Dum Biryani" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-amber-500" />
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
-              <select id="food-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-amber-500">
-                <option value="Burgers & Sandwiches">Burgers &amp; Sandwiches</option>
-                <option value="Main Course">Main Course</option>
-                <option value="Sides & Starters">Sides &amp; Starters</option>
-                <option value="Beverages">Beverages</option>
-                <option value="Desserts">Desserts</option>
-              </select>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
+                <select id="food-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-amber-500">
+                  <option value="Burgers & Sandwiches">Burgers &amp; Sandwiches</option>
+                  <option value="Main Course">Main Course</option>
+                  <option value="Sides & Starters">Sides &amp; Starters</option>
+                  <option value="Beverages">Beverages</option>
+                  <option value="Desserts">Desserts</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Dietary Tag *</label>
+                <select id="food-diet" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-amber-500">
+                  <option value="veg">Veg (Green)</option>
+                  <option value="non-veg">Non-Veg (Red)</option>
+                  <option value="egg">Egg (Amber)</option>
+                </select>
+              </div>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Short Description / Tag</label>
@@ -625,7 +645,7 @@
           <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-extrabold text-base text-slate-900">Active Menu &amp; Real-Time Queue Indicator</h2>
-              <p class="text-xs text-slate-500">Automatically detects active orders (Received, Waiting, or Preparing) containing each dish.</p>
+              <p class="text-xs text-slate-500">Edit price/prep time inline or monitor active orders in the kitchen queue.</p>
             </div>
             <span id="admin-menu-count" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">0 Items</span>
           </div>
@@ -635,8 +655,8 @@
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <th class="py-3 px-4">Dish / Product</th>
-                  <th class="py-3 px-4">Price</th>
-                  <th class="py-3 px-4">Prep Time</th>
+                  <th class="py-3 px-4">Price (₹)</th>
+                  <th class="py-3 px-4">Prep (m)</th>
                   <th class="py-3 px-4">Live Queue Indicator</th>
                   <th class="py-3 px-4 text-right">Action</th>
                 </tr>
@@ -647,7 +667,6 @@
         </div>
       </div>
 
-      <!-- Admin Tab 2: Points & Customers -->
       <div id="admin-panel-points" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div class="lg:col-span-7 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
@@ -752,7 +771,6 @@
         </div>
       </div>
 
-      <!-- Admin Tab 3: Table QR -->
       <div id="admin-panel-qr" class="hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div class="space-y-1">
@@ -770,7 +788,6 @@
         <div id="admin-qr-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
       </div>
 
-      <!-- Admin Tab 4: Head Chef Logins -->
       <div id="admin-panel-chef" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
@@ -815,7 +832,6 @@
         </div>
       </div>
 
-      <!-- Admin Tab 5: Google Firebase Cloud Firestore & Local Backup Center -->
       <div id="admin-panel-backup" class="hidden space-y-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center gap-3.5">
@@ -872,7 +888,7 @@
                   <span>Google Firebase Cloud Firestore (Real-Time Sync)</span>
                 </span>
                 <span id="fb-connection-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
-                  Not Configured
+                  API Key Required
                 </span>
               </div>
 
@@ -959,7 +975,6 @@
             </div>
           </div>
 
-          <!-- Right: Firestore Security Rules + Silent Background Retry Engine -->
           <div class="lg:col-span-5 flex flex-col gap-5">
             <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-md space-y-3">
               <div class="flex items-center justify-between">
@@ -1408,1554 +1423,7 @@ service cloud.firestore {
 
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <script>
-    const STORAGE_KEY = 'spice_saffron_pos_v1';
-    const FIREBASE_CFG_KEY = 'spice_saffron_firebase_cfg_v1';
-    const CUSTOMER_SESSION_KEY = 'spice_saffron_cust_session_v1';
-    const HEAD_CHEF_SESSION_KEY = 'spice_saffron_chef_session_v1';
-    const COMPLETED_RECALL_MS = 10000;
-
-    function readPersistentItem(key) {
-      try {
-        const lsVal = localStorage.getItem(key);
-        if (lsVal !== null && lsVal !== undefined) return lsVal;
-      } catch (e) {}
-      try {
-        if (window.name && window.name.startsWith('SPICE_SAFFRON_STORE:')) {
-          const bag = JSON.parse(window.name.slice('SPICE_SAFFRON_STORE:'.length));
-          if (bag && Object.prototype.hasOwnProperty.call(bag, key)) {
-            return bag[key];
-          }
-        }
-      } catch (e) {}
-      return null;
-    }
-
-    function writePersistentItem(key, value) {
-      try {
-        localStorage.setItem(key, value);
-      } catch (e) {}
-      try {
-        let bag = {};
-        if (window.name && window.name.startsWith('SPICE_SAFFRON_STORE:')) {
-          bag = JSON.parse(window.name.slice('SPICE_SAFFRON_STORE:'.length)) || {};
-        }
-        bag[key] = value;
-        window.name = 'SPICE_SAFFRON_STORE:' + JSON.stringify(bag);
-      } catch (e) {}
-    }
-
-    function removePersistentItem(key) {
-      try {
-        localStorage.removeItem(key);
-      } catch (e) {}
-      try {
-        if (window.name && window.name.startsWith('SPICE_SAFFRON_STORE:')) {
-          const bag = JSON.parse(window.name.slice('SPICE_SAFFRON_STORE:'.length)) || {};
-          delete bag[key];
-          window.name = 'SPICE_SAFFRON_STORE:' + JSON.stringify(bag);
-        }
-      } catch (e) {}
-    }
-
-    const DEFAULT_MENU = [
-      { id: 'item-1', name: 'Paneer Tikka Burger', category: 'Burgers & Sandwiches', desc: 'Chargrilled tandoori paneer patty, mint mayo & pickled onions', price: 240, prepTime: 12 },
-      { id: 'item-2', name: 'Truffle Masala Fries', category: 'Sides & Starters', desc: 'Crispy skin-on fries tossed in aromatic truffle spice dust', price: 180, prepTime: 8 },
-      { id: 'item-3', name: 'Butter Chicken Bowl', category: 'Main Course', desc: 'Velvety makhani gravy served over fragrant jeera basmati rice', price: 380, prepTime: 18 },
-      { id: 'item-4', name: 'Peri-Peri Grilled Sandwich', category: 'Burgers & Sandwiches', desc: 'Triple-layered sourdough with spiced veggies & melted cheddar', price: 210, prepTime: 10 },
-      { id: 'item-5', name: 'Cold Coffee Frappe', category: 'Beverages', desc: 'Single-origin espresso blended with creamy vanilla ice cream', price: 160, prepTime: 5 },
-      { id: 'item-6', name: 'Chocolate Lava Brownie', category: 'Desserts', desc: 'Warm dark chocolate fondant with molten fudge center', price: 190, prepTime: 7 },
-    ];
-
-    function getSeedCustomers() {
-      const now = Date.now();
-      return [
-        { id: 'cust-1', name: 'Aarav Sharma', phone: '9876543210', points: 2.45, totalOrders: 3, totalSpent: 2450, source: 'Auto (Order)', lastOrderAt: now - 3600 * 1000 * 5 },
-        { id: 'cust-2', name: 'Priya Nair', phone: '9123456789', points: 1.12, totalOrders: 2, totalSpent: 1120, source: 'Auto (Order)', lastOrderAt: now - 3600 * 1000 * 24 }
-      ];
-    }
-
-    function getSeedOrders() {
-      const now = Date.now();
-      return [
-        {
-          id: 'ORD-1041', customerName: 'Aarav Sharma', customerPhone: '9876543210',
-          items: [{ id: 'item-3', name: 'Butter Chicken Bowl', price: 380, prepTime: 18, qty: 1 }, { id: 'item-5', name: 'Cold Coffee Frappe', price: 160, prepTime: 5, qty: 1 }],
-          notes: 'Less spicy please', orderType: 'Dine-In', tableNo: '2', paymentMethod: 'Online',
-          subtotal: 540, redeemedPoints: 0, discountAmount: 0, payableTotal: 540, earnedPoints: 0.54, newPointsBalance: 2.45,
-          status: 'preparing', isDelayed: false, createdAt: now - 180000, waitingAt: now - 174000, preparingAt: now - 85000, completedAt: null, archivedAt: null
-        },
-        {
-          id: 'ORD-1042', customerName: 'Priya Nair', customerPhone: '9123456789',
-          items: [{ id: 'item-1', name: 'Paneer Tikka Burger', price: 240, prepTime: 12, qty: 2 }, { id: 'item-2', name: 'Truffle Masala Fries', price: 180, prepTime: 8, qty: 1 }],
-          notes: '', orderType: 'Parcel', tableNo: null, paymentMethod: 'Pay at Counter',
-          subtotal: 660, redeemedPoints: 0, discountAmount: 0, payableTotal: 660, earnedPoints: 0.66, newPointsBalance: 1.12,
-          status: 'waiting', isDelayed: false, createdAt: now - 40000, waitingAt: now - 36000, preparingAt: null, completedAt: null, archivedAt: null
-        }
-      ];
-    }
-
-    let appState = { menu: [], orders: [], tables: [1, 2, 3, 4], headChefs: [], customers: [], pointsRedemptionRate: 100, lastSavedAt: Date.now() };
-    let customerSession = { hasEntered: false, orderType: 'Dine-In', fetchedTableNo: null, qrVerified: false, cart: [], specialNotes: '', customerName: '', customerPhone: '', useAvailablePoints: false, myOrderIds: [] };
-
-    let persistenceEngine = {
-      localDirty: false,
-      localRetryCount: 0,
-      localLastSavedAt: Date.now(),
-      localLastError: null,
-      simulateNextLocalError: false,
-
-      fbConfig: {
-        apiKey: '',
-        authDomain: 'saffron-slate.firebaseapp.com',
-        projectId: 'saffron-slate',
-        storageBucket: 'saffron-slate.firebasestorage.app',
-        messagingSenderId: '454918533350',
-        appId: '1:454918533350:web:dc64ee383b09c3c165cb27'
-      },
-      fbDocPath: 'restaurant_pos/main_state',
-      fbAutoSync: true,
-      fbUseAnonAuth: true,
-      fbStatus: 'not_configured',
-      fbDirty: false,
-      fbRetryCount: 0,
-      fbInFlight: false,
-      fbLastSyncAt: null,
-      fbLastError: null,
-      fbApplyingRemoteSnapshot: false
-    };
-
-    let firebaseRuntime = {
-      app: null,
-      db: null,
-      auth: null,
-      unsubscribeSnapshot: null
-    };
-
-    let loggedInHeadChef = null;
-    let currentView = 'customer';
-    let selectedCategory = 'All';
-    let mobileKitchenTab = 'waiting';
-    let kitchenSoundEnabled = true;
-    let cameraStream = null;
-    let adjustingCustomerId = null;
-    const intakeTimers = {};
-
-    function roundPoints(val) {
-      return Math.round((Number(val) + Number.EPSILON) * 1000) / 1000;
-    }
-
-    function formatPoints(val) {
-      const rounded = roundPoints(val || 0);
-      return Number(rounded.toFixed(3)).toString();
-    }
-
-    function formatCurrency(val) {
-      const num = Math.round((Number(val) + Number.EPSILON) * 100) / 100;
-      return Number.isInteger(num) ? `₹${num}` : `₹${num.toFixed(2)}`;
-    }
-
-    function loadStateFromStorage() {
-      try {
-        const raw = readPersistentItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState.menu = Array.isArray(parsed.menu) ? parsed.menu : [...DEFAULT_MENU];
-          appState.orders = Array.isArray(parsed.orders) ? parsed.orders : getSeedOrders();
-          appState.tables = Array.isArray(parsed.tables) ? parsed.tables : [1, 2, 3, 4];
-          appState.headChefs = Array.isArray(parsed.headChefs) ? parsed.headChefs : [];
-          appState.customers = Array.isArray(parsed.customers) ? parsed.customers : getSeedCustomers();
-          appState.pointsRedemptionRate = typeof parsed.pointsRedemptionRate === 'number' && parsed.pointsRedemptionRate > 0 ? parsed.pointsRedemptionRate : 100;
-          appState.lastSavedAt = parsed.lastSavedAt || Date.now();
-          persistenceEngine.localLastSavedAt = appState.lastSavedAt;
-        } else {
-          appState = {
-            menu: [...DEFAULT_MENU],
-            orders: getSeedOrders(),
-            tables: [1, 2, 3, 4],
-            headChefs: [],
-            customers: getSeedCustomers(),
-            pointsRedemptionRate: 100,
-            lastSavedAt: Date.now()
-          };
-          enqueueBackgroundSave({ triggerCloud: false });
-        }
-      } catch (err) {
-        console.error('Error loading storage:', err);
-      }
-    }
-
-    function loadCustomerSession() {
-      try {
-        const raw = sessionStorage.getItem(CUSTOMER_SESSION_KEY);
-        if (raw) customerSession = { ...customerSession, ...JSON.parse(raw) };
-        const chefRaw = sessionStorage.getItem(HEAD_CHEF_SESSION_KEY);
-        if (chefRaw) loggedInHeadChef = JSON.parse(chefRaw);
-      } catch (e) {}
-    }
-
-    function saveCustomerSession() {
-      try { sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(customerSession)); } catch (e) {}
-    }
-
-    function saveHeadChefSession() {
-      try {
-        if (loggedInHeadChef) sessionStorage.setItem(HEAD_CHEF_SESSION_KEY, JSON.stringify(loggedInHeadChef));
-        else sessionStorage.removeItem(HEAD_CHEF_SESSION_KEY);
-      } catch (e) {}
-    }
-
-    window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY && event.newValue) {
-        const prevWaitingCount = appState.orders.filter(o => o.status === 'waiting').length;
-        appState = JSON.parse(event.newValue);
-        persistenceEngine.localLastSavedAt = appState.lastSavedAt || Date.now();
-        if (appState.orders.filter(o => o.status === 'waiting').length > prevWaitingCount && kitchenSoundEnabled) playNotificationChime();
-        renderAllViews();
-      }
-    });
-
-    // Never persist apiKey across reloads; clear any legacy saved apiKey on startup
-    function loadFirebaseConfigFromStorage() {
-      const scriptCfg = window.FirebaseSDK?.firebaseConfig || {};
-      persistenceEngine.fbConfig = {
-        ...persistenceEngine.fbConfig,
-        ...scriptCfg,
-        apiKey: ''
-      };
-      try {
-        const raw = readPersistentItem(FIREBASE_CFG_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.fbDocPath) persistenceEngine.fbDocPath = parsed.fbDocPath;
-          if (typeof parsed.fbAutoSync === 'boolean') persistenceEngine.fbAutoSync = parsed.fbAutoSync;
-          if (typeof parsed.fbUseAnonAuth === 'boolean') persistenceEngine.fbUseAnonAuth = parsed.fbUseAnonAuth;
-          if (parsed.fbLastSyncAt) persistenceEngine.fbLastSyncAt = parsed.fbLastSyncAt;
-          if (parsed.fbConfig?.apiKey) {
-            saveFirebaseConfigToStorage();
-          }
-        }
-      } catch (e) {}
-
-      const apiKeyEl = document.getElementById('fb-apikey');
-      if (apiKeyEl) apiKeyEl.value = '';
-      const pasteEl = document.getElementById('fb-config-paste');
-      if (pasteEl) pasteEl.value = '';
-
-      persistenceEngine.fbStatus = 'not_configured';
-    }
-
-    function saveFirebaseConfigToStorage() {
-      try {
-        writePersistentItem(FIREBASE_CFG_KEY, JSON.stringify({
-          fbDocPath: persistenceEngine.fbDocPath,
-          fbAutoSync: persistenceEngine.fbAutoSync,
-          fbUseAnonAuth: persistenceEngine.fbUseAnonAuth,
-          fbLastSyncAt: persistenceEngine.fbLastSyncAt
-        }));
-      } catch (e) {}
-    }
-
-    function clearEphemeralFirebaseCredentials() {
-      persistenceEngine.fbConfig.apiKey = '';
-      if (window.FirebaseSDK?.firebaseConfig) {
-        window.FirebaseSDK.firebaseConfig.apiKey = '';
-      }
-      const apiKeyEl = document.getElementById('fb-apikey');
-      if (apiKeyEl) apiKeyEl.value = '';
-      const pasteEl = document.getElementById('fb-config-paste');
-      if (pasteEl) pasteEl.value = '';
-    }
-
-    function syncFirebaseConfigInputsInMemory() {
-      readFirebaseFormInputs(false);
-      if (hasValidFirebaseConfig() && persistenceEngine.fbStatus === 'not_configured') {
-        persistenceEngine.fbStatus = 'connecting';
-      } else if (!hasValidFirebaseConfig()) {
-        persistenceEngine.fbStatus = 'not_configured';
-      }
-      renderAdminSaveAndFirebaseStatus();
-    }
-
-    function hasValidFirebaseConfig() { return !!(persistenceEngine.fbConfig.apiKey && persistenceEngine.fbConfig.projectId); }
-
-    function enqueueBackgroundSave(options = { triggerCloud: true }) {
-      if (persistenceEngine.fbApplyingRemoteSnapshot) return;
-      appState.lastSavedAt = Date.now();
-      persistenceEngine.localDirty = true;
-      if (options.triggerCloud && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) persistenceEngine.fbDirty = true;
-      setTimeout(() => {
-        flushLocalStorageQueue(true);
-        if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true);
-      }, 0);
-    }
-
-    function flushLocalStorageQueue() {
-      if (!persistenceEngine.localDirty) return true;
-      try {
-        if (persistenceEngine.simulateNextLocalError) {
-          persistenceEngine.simulateNextLocalError = false;
-          throw new Error('Simulated storage write lock (testing silent retry)');
-        }
-        writePersistentItem(STORAGE_KEY, JSON.stringify(appState));
-        persistenceEngine.localDirty = false; persistenceEngine.localRetryCount = 0; persistenceEngine.localLastSavedAt = Date.now(); persistenceEngine.localLastError = null;
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-        return true;
-      } catch (err) {
-        persistenceEngine.localDirty = true; persistenceEngine.localRetryCount += 1; persistenceEngine.localLastError = err?.message || 'Local storage retry pending';
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-        return false;
-      }
-    }
-
-    function simulateTransientSaveFailure() {
-      persistenceEngine.simulateNextLocalError = true; persistenceEngine.localDirty = true; flushLocalStorageQueue(true);
-      showToast('Simulated transient save error. Silent background retry will recover within 2.5s.', 'info');
-    }
-
-    function forceRetryBackgroundSaves() {
-      persistenceEngine.localDirty = true;
-      const localOk = flushLocalStorageQueue(true);
-      if (hasValidFirebaseConfig()) { persistenceEngine.fbDirty = true; flushFirebaseCloudQueue(false); }
-      else { renderAdminSaveAndFirebaseStatus(); if (localOk) showToast('All local datasets flushed & verified.', 'success'); }
-    }
-
-    setInterval(() => {
-      if (persistenceEngine.localDirty) flushLocalStorageQueue(true);
-      if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync && !persistenceEngine.fbInFlight) flushFirebaseCloudQueue(true);
-    }, 2500);
-
-    window.addEventListener('online', () => { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (persistenceEngine.localDirty) flushLocalStorageQueue(true); if (persistenceEngine.fbDirty && hasValidFirebaseConfig() && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true); } });
-    window.addEventListener('beforeunload', () => {
-      clearEphemeralFirebaseCredentials();
-      saveFirebaseConfigToStorage();
-      if (persistenceEngine.localDirty) flushLocalStorageQueue(true);
-    });
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted) {
-        clearEphemeralFirebaseCredentials();
-        teardownFirebaseApps();
-        persistenceEngine.fbStatus = 'not_configured';
-        renderAdminSaveAndFirebaseStatus();
-      }
-    });
-
-    function parseFirestoreDocPath(rawPath) {
-      const parts = (rawPath || 'restaurant_pos/main_state').trim().replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
-      return parts.length < 2 ? ['restaurant_pos', 'main_state'] : parts;
-    }
-
-    function withTimeout(promise, ms = 8000, label = 'Firebase operation') {
-      let timerId = null;
-      const timeoutPromise = new Promise((_, reject) => { timerId = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms); });
-      return Promise.race([promise, timeoutPromise]).finally(() => { if (timerId) clearTimeout(timerId); });
-    }
-
-    function buildCleanFirebaseConfig(cfg) {
-      const cleanConfig = { apiKey: cfg.apiKey, authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`, projectId: cfg.projectId };
-      if (cfg.storageBucket) cleanConfig.storageBucket = cfg.storageBucket;
-      if (cfg.messagingSenderId) cleanConfig.messagingSenderId = cfg.messagingSenderId;
-      if (cfg.appId) cleanConfig.appId = cfg.appId;
-      return cleanConfig;
-    }
-
-    async function teardownFirebaseApps() {
-      if (firebaseRuntime.unsubscribeSnapshot) { try { firebaseRuntime.unsubscribeSnapshot(); } catch (e) {} firebaseRuntime.unsubscribeSnapshot = null; }
-      try {
-        for (const existingApp of (window.FirebaseSDK?.getApps?.() || [])) {
-          await withTimeout(window.FirebaseSDK.deleteApp(existingApp), 4000, 'Firebase app cleanup');
-        }
-      } catch (e) {}
-      firebaseRuntime.app = null; firebaseRuntime.db = null; firebaseRuntime.auth = null;
-    }
-
-    async function tryConnectFirestore(cfg, forceLongPolling = true) {
-      await teardownFirebaseApps();
-      const appInstance = window.FirebaseSDK.initializeApp(buildCleanFirebaseConfig(cfg));
-      let dbInstance = null;
-      if (forceLongPolling && typeof window.FirebaseSDK.initializeFirestore === 'function') {
-        const settings = { experimentalForceLongPolling: true };
-        if (typeof window.FirebaseSDK.memoryLocalCache === 'function') settings.localCache = window.FirebaseSDK.memoryLocalCache();
-        dbInstance = window.FirebaseSDK.initializeFirestore(appInstance, settings);
-      } else {
-        dbInstance = window.FirebaseSDK.getFirestore(appInstance);
-      }
-
-      let authInstance = null;
-      if (persistenceEngine.fbUseAnonAuth && typeof window.FirebaseSDK.signInAnonymously === 'function') {
-        authInstance = window.FirebaseSDK.getAuth(appInstance);
-        try {
-          await withTimeout(window.FirebaseSDK.signInAnonymously(authInstance), 8000, 'Anonymous Auth');
-        } catch (authErr) {
-          persistenceEngine.fbLastError = `Anonymous Auth notice (${authErr?.message || authErr}): check Firebase Authorized domains & Anonymous provider.`;
-        }
-      }
-
-      const docRef = window.FirebaseSDK.doc(dbInstance, ...parseFirestoreDocPath(persistenceEngine.fbDocPath));
-      const initialSnap = await withTimeout(window.FirebaseSDK.getDoc(docRef), 8000, forceLongPolling ? 'Firestore long-poll probe' : 'Firestore standard probe');
-      return { app: appInstance, db: dbInstance, auth: authInstance, docRef, initialSnap };
-    }
-
-    function attachFirestoreSnapshotListener(docRef) {
-      if (firebaseRuntime.unsubscribeSnapshot) { try { firebaseRuntime.unsubscribeSnapshot(); } catch (e) {} firebaseRuntime.unsubscribeSnapshot = null; }
-      firebaseRuntime.unsubscribeSnapshot = window.FirebaseSDK.onSnapshot(docRef, (snapshot) => {
-        persistenceEngine.fbStatus = 'connected'; persistenceEngine.fbLastError = null; persistenceEngine.fbLastSyncAt = Date.now();
-        saveFirebaseConfigToStorage();
-        if (snapshot.exists()) {
-          const remote = snapshot.data();
-          const remoteLastSaved = Number(remote.lastSavedAt || 0);
-          if (remoteLastSaved > Number(appState.lastSavedAt || 0) && !persistenceEngine.fbDirty) {
-            const prevWaiting = appState.orders.filter(o => o.status === 'waiting').length;
-            persistenceEngine.fbApplyingRemoteSnapshot = true;
-            if (Array.isArray(remote.menu)) appState.menu = remote.menu;
-            if (Array.isArray(remote.orders)) appState.orders = remote.orders;
-            if (Array.isArray(remote.tables)) appState.tables = remote.tables;
-            if (Array.isArray(remote.headChefs)) appState.headChefs = remote.headChefs;
-            if (Array.isArray(remote.customers)) appState.customers = remote.customers;
-            if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) appState.pointsRedemptionRate = remote.pointsRedemptionRate;
-            appState.lastSavedAt = remoteLastSaved;
-            try { writePersistentItem(STORAGE_KEY, JSON.stringify(appState)); persistenceEngine.localDirty = false; persistenceEngine.localLastSavedAt = Date.now(); } catch (e) {}
-            persistenceEngine.fbApplyingRemoteSnapshot = false;
-            if (appState.orders.filter(o => o.status === 'waiting').length > prevWaiting && kitchenSoundEnabled) playNotificationChime();
-            resumeReceivedOrderTimers();
-            renderAllViews();
-          }
-        }
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-      }, (err) => {
-        persistenceEngine.fbStatus = 'retrying'; persistenceEngine.fbLastError = err?.message || 'Firestore snapshot listener retrying';
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-      });
-    }
-
-    function parsePastedFirebaseConfig(silent = false) {
-      const raw = document.getElementById('fb-config-paste')?.value || '';
-      if (!raw.trim()) return;
-      const extract = (key) => { const m = raw.match(new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`)); return m ? m[1].trim() : ''; };
-      const apiKey = extract('apiKey'), authDomain = extract('authDomain'), projectId = extract('projectId'), storageBucket = extract('storageBucket'), messagingSenderId = extract('messagingSenderId'), appId = extract('appId');
-      if (apiKey) document.getElementById('fb-apikey').value = apiKey;
-      if (authDomain) document.getElementById('fb-authdomain').value = authDomain;
-      if (projectId) document.getElementById('fb-projectid').value = projectId;
-      if (appId) document.getElementById('fb-appid').value = appId;
-      if (storageBucket) persistenceEngine.fbConfig.storageBucket = storageBucket;
-      if (messagingSenderId) persistenceEngine.fbConfig.messagingSenderId = messagingSenderId;
-      syncFirebaseConfigInputsInMemory();
-      if (!silent) showToast(apiKey && projectId ? 'Firebase config fields filled for this session! Click "Connect & Sync Firebase".' : 'Could not detect apiKey and projectId in pasted snippet.', apiKey && projectId ? 'success' : 'error');
-    }
-
-    function readFirebaseFormInputs(persistSettings = false) {
-      const apiKey = (document.getElementById('fb-apikey')?.value || '').trim();
-      const projectId = (document.getElementById('fb-projectid')?.value || '').trim();
-      const authDomain = (document.getElementById('fb-authdomain')?.value || '').trim() || (projectId ? `${projectId}.firebaseapp.com` : '');
-      const appId = (document.getElementById('fb-appid')?.value || '').trim();
-      const docPath = (document.getElementById('fb-docpath')?.value || '').trim() || 'restaurant_pos/main_state';
-      persistenceEngine.fbConfig = { ...persistenceEngine.fbConfig, apiKey, authDomain, projectId, appId };
-      persistenceEngine.fbDocPath = docPath;
-      if (persistSettings) saveFirebaseConfigToStorage();
-    }
-
-    function toggleFirebaseAutoSync(enabled) {
-      persistenceEngine.fbAutoSync = enabled;
-      if (enabled && hasValidFirebaseConfig()) persistenceEngine.fbDirty = true;
-      saveFirebaseConfigToStorage();
-      renderAdminSaveAndFirebaseStatus();
-      if (enabled && hasValidFirebaseConfig()) flushFirebaseCloudQueue(true);
-    }
-
-    function toggleFirebaseAnonAuth(enabled) {
-      persistenceEngine.fbUseAnonAuth = enabled;
-      saveFirebaseConfigToStorage();
-      if (hasValidFirebaseConfig()) initFirebaseClientAndListener(true);
-    }
-
-    async function initFirebaseClientAndListener(silent = true) {
-      if (!hasValidFirebaseConfig()) { persistenceEngine.fbStatus = 'not_configured'; if (currentView === 'admin') renderAdminSaveAndFirebaseStatus(); return false; }
-      if (!window.FirebaseSDK) { persistenceEngine.fbStatus = 'connecting'; persistenceEngine.fbLastError = 'Firebase SDK modules loading...'; if (currentView === 'admin') renderAdminSaveAndFirebaseStatus(); return false; }
-
-      persistenceEngine.fbStatus = 'connecting'; persistenceEngine.fbLastError = null;
-      if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-
-      let connectedSession = null, lastTierError = null;
-      try { connectedSession = await tryConnectFirestore(persistenceEngine.fbConfig, true); }
-      catch (longPollErr) {
-        lastTierError = longPollErr;
-        try { connectedSession = await tryConnectFirestore(persistenceEngine.fbConfig, false); lastTierError = null; }
-        catch (standardErr) { lastTierError = standardErr; }
-      }
-
-      if (!connectedSession) {
-        await teardownFirebaseApps();
-        persistenceEngine.fbStatus = 'retrying'; persistenceEngine.fbLastError = lastTierError?.message || 'Failed to establish reliable Firebase connection';
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-        if (!silent) showToast(`Firebase connection error: ${persistenceEngine.fbLastError}`, 'error');
-        return false;
-      }
-
-      try {
-        firebaseRuntime.app = connectedSession.app; firebaseRuntime.db = connectedSession.db; firebaseRuntime.auth = connectedSession.auth;
-        const { docRef, initialSnap } = connectedSession;
-        if (initialSnap.exists()) {
-          const remote = initialSnap.data();
-          const remoteLastSaved = Number(remote.lastSavedAt || 0);
-          if (remoteLastSaved > Number(appState.lastSavedAt || 0) && !persistenceEngine.fbDirty) {
-            persistenceEngine.fbApplyingRemoteSnapshot = true;
-            if (Array.isArray(remote.menu)) appState.menu = remote.menu;
-            if (Array.isArray(remote.orders)) appState.orders = remote.orders;
-            if (Array.isArray(remote.tables)) appState.tables = remote.tables;
-            if (Array.isArray(remote.headChefs)) appState.headChefs = remote.headChefs;
-            if (Array.isArray(remote.customers)) appState.customers = remote.customers;
-            if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) appState.pointsRedemptionRate = remote.pointsRedemptionRate;
-            appState.lastSavedAt = remoteLastSaved;
-            try { writePersistentItem(STORAGE_KEY, JSON.stringify(appState)); persistenceEngine.localDirty = false; persistenceEngine.localLastSavedAt = Date.now(); } catch (e) {}
-            persistenceEngine.fbApplyingRemoteSnapshot = false;
-            resumeReceivedOrderTimers();
-            renderAllViews();
-          } else if (Number(appState.lastSavedAt || 0) > remoteLastSaved && persistenceEngine.fbAutoSync) {
-            persistenceEngine.fbDirty = true;
-          }
-        } else if (persistenceEngine.fbAutoSync) {
-          persistenceEngine.fbDirty = true;
-        }
-
-        attachFirestoreSnapshotListener(docRef);
-        persistenceEngine.fbStatus = 'connected'; persistenceEngine.fbLastError = null;
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-        if (persistenceEngine.fbDirty && persistenceEngine.fbAutoSync) flushFirebaseCloudQueue(true);
-        return true;
-      } catch (err) {
-        persistenceEngine.fbStatus = 'retrying'; persistenceEngine.fbLastError = err?.message || 'Failed to attach Firestore listener';
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-        if (!silent) showToast(`Firebase connection error: ${persistenceEngine.fbLastError}`, 'error');
-        return false;
-      }
-    }
-
-    async function flushFirebaseCloudQueue(silent = true) {
-      if (!persistenceEngine.fbDirty || persistenceEngine.fbInFlight || !hasValidFirebaseConfig()) return false;
-      if (!firebaseRuntime.db) {
-        const ready = await initFirebaseClientAndListener(silent);
-        if (!ready || !firebaseRuntime.db) { persistenceEngine.fbRetryCount += 1; if (currentView === 'admin') renderAdminSaveAndFirebaseStatus(); return false; }
-      }
-      persistenceEngine.fbInFlight = true;
-      if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-      try {
-        const docRef = window.FirebaseSDK.doc(firebaseRuntime.db, ...parseFirestoreDocPath(persistenceEngine.fbDocPath));
-        await withTimeout(window.FirebaseSDK.setDoc(docRef, {
-          app: 'Spice & Saffron POS', menu: appState.menu, orders: appState.orders, tables: appState.tables,
-          headChefs: appState.headChefs, customers: appState.customers, pointsRedemptionRate: appState.pointsRedemptionRate,
-          lastSavedAt: appState.lastSavedAt || Date.now(), updatedAtIso: new Date().toISOString(), serverUpdatedAt: window.FirebaseSDK.serverTimestamp()
-        }, { merge: true }), 8000, 'Firestore cloud write');
-        persistenceEngine.fbDirty = false; persistenceEngine.fbRetryCount = 0; persistenceEngine.fbStatus = 'connected'; persistenceEngine.fbLastSyncAt = Date.now(); persistenceEngine.fbLastError = null;
-        saveFirebaseConfigToStorage();
-        if (!silent) showToast(`All POS data synced to Firebase Firestore (${persistenceEngine.fbDocPath})!`, 'success');
-        return true;
-      } catch (err) {
-        persistenceEngine.fbDirty = true; persistenceEngine.fbRetryCount += 1; persistenceEngine.fbStatus = 'retrying'; persistenceEngine.fbLastError = err?.message || 'Firestore write retry queued';
-        if (!silent) showToast(`Firebase sync queued for retry: ${persistenceEngine.fbLastError}`, 'error');
-        return false;
-      } finally {
-        persistenceEngine.fbInFlight = false;
-        if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-      }
-    }
-
-    async function connectAndSyncFirebase() {
-      readFirebaseFormInputs(true);
-      if (!hasValidFirebaseConfig()) { showToast('Please enter your Firebase API Key and Project ID.', 'error'); return; }
-      const ok = await initFirebaseClientAndListener(false);
-      if (ok) { persistenceEngine.fbDirty = true; await flushFirebaseCloudQueue(false); }
-    }
-
-    async function pushLocalDataToFirebase(silent = false) {
-      readFirebaseFormInputs(true);
-      if (!hasValidFirebaseConfig()) { switchAdminTab('backup'); showToast('Enter your Firebase API Key & Project ID first.', 'error'); return; }
-      persistenceEngine.fbDirty = true;
-      await flushFirebaseCloudQueue(silent);
-    }
-
-    async function pullDataFromFirebase(silent = false) {
-      readFirebaseFormInputs(true);
-      if (!hasValidFirebaseConfig()) { switchAdminTab('backup'); showToast('Enter your Firebase API Key & Project ID first.', 'error'); return; }
-      if (!firebaseRuntime.db) { const ready = await initFirebaseClientAndListener(silent); if (!ready) return; }
-      try {
-        const docRef = window.FirebaseSDK.doc(firebaseRuntime.db, ...parseFirestoreDocPath(persistenceEngine.fbDocPath));
-        const snap = await withTimeout(window.FirebaseSDK.getDoc(docRef), 8000, 'Firestore cloud pull');
-        if (!snap.exists()) { if (!silent) showToast('No cloud document found at this Firestore path yet. Click "Push Cloud" first.', 'info'); return; }
-        const remote = snap.data();
-        persistenceEngine.fbApplyingRemoteSnapshot = true;
-        if (Array.isArray(remote.menu)) appState.menu = remote.menu;
-        if (Array.isArray(remote.orders)) appState.orders = remote.orders;
-        if (Array.isArray(remote.tables)) appState.tables = remote.tables;
-        if (Array.isArray(remote.headChefs)) appState.headChefs = remote.headChefs;
-        if (Array.isArray(remote.customers)) appState.customers = remote.customers;
-        if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) appState.pointsRedemptionRate = remote.pointsRedemptionRate;
-        appState.lastSavedAt = Number(remote.lastSavedAt || Date.now());
-        persistenceEngine.fbApplyingRemoteSnapshot = false;
-        persistenceEngine.localDirty = true; flushLocalStorageQueue(true);
-        persistenceEngine.fbLastSyncAt = Date.now(); persistenceEngine.fbStatus = 'connected'; persistenceEngine.fbLastError = null;
-        saveFirebaseConfigToStorage();
-        resumeReceivedOrderTimers(); renderAllViews();
-        if (!silent) showToast('Pulled latest Customers, Menu, Chef Logins & Orders from Firebase Firestore!', 'success');
-      } catch (err) {
-        persistenceEngine.fbLastError = err?.message || 'Failed to pull from Firestore';
-        renderAdminSaveAndFirebaseStatus();
-        if (!silent) showToast(`Pull error: ${persistenceEngine.fbLastError}`, 'error');
-      }
-    }
-
-    async function testFirebaseConnection() {
-      readFirebaseFormInputs(true);
-      if (!hasValidFirebaseConfig()) { showToast('Enter your Firebase API Key and Project ID first.', 'error'); return; }
-      const ok = await initFirebaseClientAndListener(false);
-      if (ok) {
-        try {
-          const docRef = window.FirebaseSDK.doc(firebaseRuntime.db, ...parseFirestoreDocPath(persistenceEngine.fbDocPath));
-          await withTimeout(window.FirebaseSDK.getDoc(docRef), 8000, 'Firestore connection test');
-          persistenceEngine.fbStatus = 'connected'; persistenceEngine.fbLastError = null;
-          renderAdminSaveAndFirebaseStatus();
-          showToast('Firebase Firestore connection & read permissions verified!', 'success');
-        } catch (err) {
-          persistenceEngine.fbStatus = 'retrying'; persistenceEngine.fbLastError = err?.message || 'Permission denied by Firestore rules';
-          renderAdminSaveAndFirebaseStatus();
-          showToast(`Firestore read test failed: ${persistenceEngine.fbLastError}`, 'error');
-        }
-      }
-    }
-
-    async function disconnectFirebase() {
-      await teardownFirebaseApps();
-      persistenceEngine.fbConfig.apiKey = '';
-      persistenceEngine.fbStatus = 'not_configured'; persistenceEngine.fbDirty = false; persistenceEngine.fbRetryCount = 0; persistenceEngine.fbLastError = null;
-      removePersistentItem(FIREBASE_CFG_KEY);
-      const snippetEl = document.getElementById('fb-config-paste');
-      if (snippetEl) snippetEl.value = '';
-      const apiKeyEl = document.getElementById('fb-apikey');
-      if (apiKeyEl) apiKeyEl.value = '';
-      renderAdminSaveAndFirebaseStatus();
-      showToast('Disconnected Firebase Firestore configuration.', 'info');
-    }
-
-    function quickPushFirebaseOrOpenConfig() {
-      if (hasValidFirebaseConfig()) pushLocalDataToFirebase(false);
-      else { switchAdminTab('backup'); document.getElementById('fb-apikey')?.focus(); showToast('Enter your Firebase API Key to connect cloud sync.', 'info'); }
-    }
-
-    function copyFirestoreRules() {
-      const rulesText = document.getElementById('firestore-rules-snippet')?.textContent || `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function hasAuthenticatedSession() {\n      return request.auth != null\n        && request.auth.token.firebase.sign_in_provider != null;\n    }\n\n    match /restaurant_pos/{docId} {\n      allow read, write: if hasAuthenticatedSession();\n    }\n\n    match /{document=**} {\n      allow read, write: if false;\n    }\n  }\n}`;
-      const ta = document.createElement('textarea');
-      ta.value = rulesText;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Firestore security rules copied to clipboard!', 'success');
-    }
-
-    function renderAdminSaveAndFirebaseStatus() {
-      const statusPill = document.getElementById('admin-storage-status-pill');
-      const statusDot = document.getElementById('admin-storage-dot');
-      const statusText = document.getElementById('admin-storage-status-text');
-      const metaText = document.getElementById('admin-storage-meta-text');
-      const fbMiniPill = document.getElementById('admin-firebase-mini-pill');
-      const fbMiniText = document.getElementById('admin-firebase-mini-text');
-      const retryEngineBadge = document.getElementById('retry-engine-badge');
-      const tsBackup = document.getElementById('backup-last-saved-timestamp');
-      const savedTimeStr = new Date(persistenceEngine.localLastSavedAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-      if (persistenceEngine.localDirty) {
-        statusPill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-50 text-amber-900 border border-amber-300';
-        statusDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-ping';
-        statusText.textContent = `Local Storage: Retrying (#${persistenceEngine.localRetryCount})`;
-        metaText.textContent = persistenceEngine.localLastError ? `Retrying silently: ${persistenceEngine.localLastError}` : 'Flushing queued updates in background...';
-      } else {
-        statusPill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200';
-        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        statusText.textContent = 'Local Storage: All Data Saved';
-        metaText.textContent = `Last saved: ${savedTimeStr} · Cloud Retries: ${persistenceEngine.fbRetryCount}`;
-      }
-
-      const totalPendingRetries = persistenceEngine.localRetryCount + persistenceEngine.fbRetryCount;
-      if (retryEngineBadge) {
-        retryEngineBadge.className = (persistenceEngine.localDirty || persistenceEngine.fbDirty)
-          ? 'px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300'
-          : 'px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200';
-        retryEngineBadge.textContent = (persistenceEngine.localDirty || persistenceEngine.fbDirty) ? `Background Retry Active (${totalPendingRetries})` : 'Healthy · 0 Pending';
-      }
-      if (tsBackup) tsBackup.textContent = `Last persisted: ${savedTimeStr}`;
-
-      const lastCloudStr = persistenceEngine.fbLastSyncAt ? new Date(persistenceEngine.fbLastSyncAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Never';
-      if (!hasValidFirebaseConfig()) {
-        fbMiniPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200';
-        fbMiniText.textContent = 'Firebase Firestore: API Key Required';
-      } else if (persistenceEngine.fbDirty || persistenceEngine.fbStatus === 'retrying') {
-        fbMiniPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300';
-        fbMiniText.textContent = `Firebase: Retrying Sync (#${persistenceEngine.fbRetryCount})`;
-      } else if (persistenceEngine.fbStatus === 'connected') {
-        fbMiniPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-orange-50 text-orange-900 border border-orange-200';
-        fbMiniText.textContent = `Firebase Firestore: Live Synced (${lastCloudStr})`;
-      } else {
-        fbMiniPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200';
-        fbMiniText.textContent = 'Firebase Firestore: Connecting...';
-      }
-
-      const populateIfIdle = (id, val) => { const el = document.getElementById(id); if (el && document.activeElement !== el && el.value !== (val || '')) el.value = val || ''; };
-      populateIfIdle('fb-apikey', persistenceEngine.fbConfig.apiKey);
-      populateIfIdle('fb-projectid', persistenceEngine.fbConfig.projectId);
-      populateIfIdle('fb-authdomain', persistenceEngine.fbConfig.authDomain);
-      populateIfIdle('fb-appid', persistenceEngine.fbConfig.appId);
-      populateIfIdle('fb-docpath', persistenceEngine.fbDocPath);
-
-      const autoSyncCb = document.getElementById('fb-autosync-checkbox'); if (autoSyncCb) autoSyncCb.checked = !!persistenceEngine.fbAutoSync;
-      const anonCb = document.getElementById('fb-anon-auth-checkbox'); if (anonCb) anonCb.checked = !!persistenceEngine.fbUseAnonAuth;
-
-      const connBadge = document.getElementById('fb-connection-badge'), lastSyncEl = document.getElementById('fb-last-sync-text'), queueTextEl = document.getElementById('fb-retry-queue-text'), errTextEl = document.getElementById('fb-error-text');
-      if (connBadge && lastSyncEl && queueTextEl && errTextEl) {
-        if (!hasValidFirebaseConfig()) { connBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200'; connBadge.textContent = 'API Key Not Set'; }
-        else if (persistenceEngine.fbStatus === 'connected' && !persistenceEngine.fbDirty) { connBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200'; connBadge.textContent = `Connected (${persistenceEngine.fbConfig.projectId})`; }
-        else if (persistenceEngine.fbDirty || persistenceEngine.fbStatus === 'retrying') { connBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300'; connBadge.textContent = 'Retrying in Background'; }
-        else { connBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-orange-100 text-orange-800 border border-orange-200'; connBadge.textContent = 'Connecting...'; }
-
-        lastSyncEl.textContent = `Last Cloud Sync: ${lastCloudStr}`;
-        if (persistenceEngine.fbInFlight) { queueTextEl.textContent = 'Cloud Queue: Syncing...'; queueTextEl.className = 'text-orange-600 font-bold'; }
-        else if (persistenceEngine.fbDirty) { queueTextEl.textContent = `Cloud Queue: Pending Retry (#${persistenceEngine.fbRetryCount})`; queueTextEl.className = 'text-amber-700 font-bold'; }
-        else { queueTextEl.textContent = 'Cloud Queue: Idle'; queueTextEl.className = 'text-slate-600 font-bold'; }
-
-        if (persistenceEngine.fbLastError) { errTextEl.textContent = persistenceEngine.fbLastError; errTextEl.classList.remove('hidden'); }
-        else { errTextEl.classList.add('hidden'); }
-      }
-    }
-
-    function parseTableFromUrl() {
-      const searchParams = new URLSearchParams(window.location.search);
-      let tableParam = searchParams.get('table');
-      if (!tableParam && window.location.hash.includes('table=')) tableParam = new URLSearchParams(window.location.hash.split('?')[1] || window.location.hash.replace('#', '')).get('table');
-      return (tableParam && !isNaN(parseInt(tableParam, 10))) ? String(parseInt(tableParam, 10)) : null;
-    }
-
-    function updateSimulatorBarDisplay() {
-      const tableParam = parseTableFromUrl() || (customerSession.orderType === 'Dine-In' && customerSession.fetchedTableNo ? customerSession.fetchedTableNo : null);
-      const urlDisplay = document.getElementById('sim-url-display');
-      const siteBaseUrl = 'https://sahio2803.github.io/Spice-Saffron-POS/';
-      if (urlDisplay) {
-        urlDisplay.textContent = tableParam
-          ? `${siteBaseUrl}?table=${tableParam}`
-          : siteBaseUrl;
-        urlDisplay.title = urlDisplay.textContent;
-      }
-    }
-
-    function resumeReceivedOrderTimers() {
-      appState.orders.forEach(order => { if (order.status === 'received') scheduleOrderToKitchenWaiting(order.id, Math.max(800, 3200 - (Date.now() - order.createdAt))); });
-    }
-
-    function scheduleOrderToKitchenWaiting(orderId, delayMs = 3200) {
-      if (intakeTimers[orderId]) clearTimeout(intakeTimers[orderId]);
-      intakeTimers[orderId] = setTimeout(() => {
-        const idx = appState.orders.findIndex(o => o.id === orderId);
-        if (idx !== -1 && appState.orders[idx].status === 'received') {
-          appState.orders[idx].status = 'waiting'; appState.orders[idx].waitingAt = Date.now();
-          enqueueBackgroundSave({ triggerCloud: true });
-          if (kitchenSoundEnabled) playNotificationChime();
-          renderAllViews();
-        }
-        delete intakeTimers[orderId];
-      }, delayMs);
-    }
-
-    function checkCompletedTenSecondExpiry() {
-      const now = Date.now();
-      let changed = false;
-      appState.orders.forEach(order => {
-        if (order.status === 'completed' && order.completedAt && (now - order.completedAt >= COMPLETED_RECALL_MS)) {
-          order.status = 'archived'; order.archivedAt = now; changed = true;
-        }
-      });
-      if (changed) { enqueueBackgroundSave({ triggerCloud: true }); renderAllViews(); }
-      else if (currentView === 'kitchen') renderKitchenPage();
-    }
-
-    function switchView(viewName) {
-      currentView = viewName;
-      ['customer', 'kitchen', 'admin'].forEach(v => {
-        const el = document.getElementById(`view-${v}`), btn = document.getElementById(`nav-${v}`);
-        if (v === viewName) { el.classList.remove('hidden'); btn.classList.add('bg-amber-500', 'text-slate-950', 'shadow-sm'); btn.classList.remove('text-slate-300', 'hover:text-white'); }
-        else { el.classList.add('hidden'); btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow-sm'); btn.classList.add('text-slate-300', 'hover:text-white'); }
-      });
-      renderAllViews(); lucide.createIcons();
-    }
-
-    function simulateUrlTable(tableVal) {
-      try { const url = new URL(window.location.href); if (tableVal) url.searchParams.set('table', tableVal); else url.searchParams.delete('table'); window.history.replaceState({}, '', url.toString()); } catch (e) {}
-      if (tableVal) applyScannedTable(tableVal, true);
-      else { customerSession.hasEntered = false; customerSession.fetchedTableNo = null; customerSession.qrVerified = false; saveCustomerSession(); switchView('customer'); }
-      updateSimulatorBarDisplay();
-    }
-
-    function applyScannedTable(tableNo, switchToCustomer = true) {
-      const cleanTable = String(tableNo);
-      if (!appState.tables.includes(Number(cleanTable))) { appState.tables.push(Number(cleanTable)); appState.tables.sort((a, b) => a - b); enqueueBackgroundSave({ triggerCloud: false }); }
-      customerSession.hasEntered = true; customerSession.orderType = 'Dine-In'; customerSession.fetchedTableNo = cleanTable; customerSession.qrVerified = true;
-      saveCustomerSession();
-      try { const url = new URL(window.location.href); url.searchParams.set('table', cleanTable); window.history.replaceState({}, '', url.toString()); } catch (e) {}
-      updateSimulatorBarDisplay(); closeQrScannerModal();
-      if (switchToCustomer) switchView('customer'); else renderCustomerPage();
-      showToast(`Table ${cleanTable} QR scanned! Dine-In mode active.`, 'success');
-    }
-
-    function enterAsParcel() { customerSession.hasEntered = true; customerSession.orderType = 'Parcel'; saveCustomerSession(); renderCustomerPage(); showToast('Parcel mode selected. Browse menu to order.', 'info'); }
-
-    function setCustomerOrderType(newType) {
-      if (newType === 'Dine-In') {
-        if (customerSession.fetchedTableNo) { customerSession.orderType = 'Dine-In'; saveCustomerSession(); renderCustomerPage(); showToast(`Switched back to Dine-In · Table ${customerSession.fetchedTableNo}`, 'info'); }
-        else { document.getElementById('manual-table-input').value = ''; document.getElementById('table-prompt-modal').classList.remove('hidden'); }
-      } else { customerSession.orderType = 'Parcel'; saveCustomerSession(); renderCustomerPage(); showToast('Switched to Parcel order.', 'info'); }
-    }
-
-    function closeTablePromptModal() { document.getElementById('table-prompt-modal').classList.add('hidden'); }
-    function confirmManualTable(e) {
-      e.preventDefault();
-      const val = document.getElementById('manual-table-input').value.trim();
-      if (!val) return;
-      customerSession.fetchedTableNo = String(parseInt(val, 10)); customerSession.orderType = 'Dine-In';
-      saveCustomerSession(); closeTablePromptModal(); renderCustomerPage();
-      showToast(`Table ${customerSession.fetchedTableNo} set for Dine-In.`, 'success');
-    }
-
-    function updateCustomerNotes(val) { customerSession.specialNotes = val; saveCustomerSession(); }
-    function findCustomerByPhone(phone) { const clean = String(phone || '').replace(/\D/g, ''); return clean.length === 10 ? (appState.customers.find(c => c.phone === clean) || null) : null; }
-
-    function handleCheckoutPhoneInput(rawVal) {
-      const digits = rawVal.replace(/\D/g, '').slice(0, 10);
-      const phoneInput = document.getElementById('checkout-phone');
-      if (phoneInput && phoneInput.value !== digits) phoneInput.value = digits;
-      customerSession.customerPhone = digits;
-      document.getElementById('checkout-phone-error').classList.add('hidden');
-      if (digits.length === 10) {
-        const existingCustomer = findCustomerByPhone(digits);
-        if (existingCustomer && !customerSession.customerName.trim()) {
-          customerSession.customerName = existingCustomer.name;
-          const nameInput = document.getElementById('checkout-name'); if (nameInput) nameInput.value = existingCustomer.name;
-          showToast(`Welcome back, ${existingCustomer.name}! ${formatPoints(existingCustomer.points)} pts available.`, 'success');
-        }
-      } else { customerSession.useAvailablePoints = false; }
-      saveCustomerSession(); renderCustomerCart(); updateHeaderPointsPill();
-    }
-
-    function handleCheckoutNameInput(val) { customerSession.customerName = val; saveCustomerSession(); }
-    function toggleUseAvailablePoints(checked) { customerSession.useAvailablePoints = checked; saveCustomerSession(); renderCustomerCart(); }
-
-    function updateHeaderPointsPill() {
-      const pillText = document.getElementById('header-points-pill-text');
-      if (!pillText) return;
-      const existing = findCustomerByPhone(customerSession.customerPhone);
-      pillText.textContent = existing ? `${existing.name.split(' ')[0]}: ${formatPoints(existing.points)} pts` : 'Check My Points';
-    }
-
-    function openPointsLookupModal() {
-      const modal = document.getElementById('points-lookup-modal'), input = document.getElementById('lookup-phone-input');
-      input.value = customerSession.customerPhone || ''; modal.classList.remove('hidden'); runQuickPointsLookup(input.value); lucide.createIcons();
-    }
-
-    function closePointsLookupModal() { document.getElementById('points-lookup-modal').classList.add('hidden'); }
-
-    function runQuickPointsLookup(rawVal) {
-      const digits = rawVal.replace(/\D/g, '').slice(0, 10);
-      const input = document.getElementById('lookup-phone-input'); if (input.value !== digits) input.value = digits;
-      const resultBox = document.getElementById('lookup-result-box');
-      if (digits.length < 10) { resultBox.innerHTML = `<p class="text-xs text-slate-400">Enter all 10 digits (${digits.length}/10)</p>`; return; }
-      const found = findCustomerByPhone(digits);
-      if (found) {
-        const worthInr = roundPoints(found.points * appState.pointsRedemptionRate);
-        resultBox.innerHTML = `<div class="space-y-2"><div class="text-xs font-bold text-emerald-700">Member Found!</div><div class="font-extrabold text-base text-slate-900">${escapeHtml(found.name)}</div><div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-950 font-mono font-extrabold text-sm"><i data-lucide="award" class="w-4 h-4 text-amber-600"></i>${formatPoints(found.points)} pts (Worth ${formatCurrency(worthInr)})</div><div class="pt-2"><button onclick="applyLookedUpCustomerToCart('${found.phone}')" class="w-full py-2 rounded-xl bg-slate-950 text-amber-400 text-xs font-extrabold hover:bg-slate-800 transition-colors">Link to My Cart &amp; Redeem</button></div></div>`;
-      } else {
-        resultBox.innerHTML = `<div class="space-y-2"><div class="font-bold text-xs text-slate-700">New Number (${digits})</div><p class="text-[11px] text-slate-500">0 points currently. Place your first order to earn <strong>Order Value / 1000</strong> points!</p><button onclick="applyNewPhoneToCart('${digits}')" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold hover:bg-amber-600 transition-colors">Use This Number in Cart</button></div>`;
-      }
-      lucide.createIcons();
-    }
-
-    function applyLookedUpCustomerToCart(phone) {
-      const found = findCustomerByPhone(phone); if (!found) return;
-      customerSession.customerPhone = found.phone; customerSession.customerName = found.name;
-      if (found.points > 0) customerSession.useAvailablePoints = true;
-      saveCustomerSession(); closePointsLookupModal(); renderCustomerPage();
-      showToast(`Linked ${found.name} (${formatPoints(found.points)} pts) to checkout!`, 'success');
-    }
-
-    function applyNewPhoneToCart(phone) { customerSession.customerPhone = phone; saveCustomerSession(); closePointsLookupModal(); renderCustomerPage(); }
-
-    function renderCustomerPage() {
-      const entryGate = document.getElementById('customer-entry-gate'), workspace = document.getElementById('customer-workspace');
-      if (!customerSession.hasEntered) {
-        entryGate.classList.remove('hidden'); workspace.classList.add('hidden'); document.getElementById('mobile-cart-fab').classList.add('hidden');
-        document.getElementById('entry-quick-tables').innerHTML = appState.tables.map(t => `<button onclick="applyScannedTable('${t}', true)" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700 hover:text-amber-800 transition-colors">Table ${t}</button>`).join('');
-        lucide.createIcons(); return;
-      }
-      entryGate.classList.add('hidden'); workspace.classList.remove('hidden');
-      const isDineIn = customerSession.orderType === 'Dine-In';
-      const badge = document.getElementById('cust-status-badge'), modeIcon = document.getElementById('cust-mode-icon'), qrTag = document.getElementById('cust-qr-verified-tag'), toggleDineIn = document.getElementById('toggle-dinein-btn'), toggleParcel = document.getElementById('toggle-parcel-btn'), toggleDineInLabel = document.getElementById('toggle-dinein-label');
-
-      if (isDineIn) {
-        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200';
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Dine-In · Table ${customerSession.fetchedTableNo}`;
-        modeIcon.className = 'w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0';
-        modeIcon.innerHTML = `<i data-lucide="utensils-crossed" class="w-5 h-5"></i>`;
-        toggleDineIn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-white text-emerald-700 shadow-sm';
-        toggleParcel.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-200';
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Parcel Order`;
-        modeIcon.className = 'w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0';
-        modeIcon.innerHTML = `<i data-lucide="shopping-bag" class="w-5 h-5"></i>`;
-        toggleParcel.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-white text-amber-700 shadow-sm';
-        toggleDineIn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
-      }
-      toggleDineInLabel.textContent = customerSession.fetchedTableNo ? `Dine-In (T-${customerSession.fetchedTableNo})` : 'Dine-In';
-      if (customerSession.qrVerified && customerSession.fetchedTableNo) qrTag.classList.remove('hidden'); else qrTag.classList.add('hidden');
-
-      const notesInput = document.getElementById('cart-special-notes'); if (notesInput && notesInput.value !== (customerSession.specialNotes || '')) notesInput.value = customerSession.specialNotes || '';
-      const phoneInput = document.getElementById('checkout-phone'); if (phoneInput && phoneInput.value !== (customerSession.customerPhone || '')) phoneInput.value = customerSession.customerPhone || '';
-      const nameInput = document.getElementById('checkout-name'); if (nameInput && nameInput.value !== (customerSession.customerName || '')) nameInput.value = customerSession.customerName || '';
-
-      updateHeaderPointsPill(); renderCategoryPills(); renderCustomerMenu(); renderCustomerCart(); renderCustomerLiveTracker(); lucide.createIcons();
-    }
-
-    function renderCategoryPills() {
-      const categories = ['All', ...new Set(appState.menu.map(item => item.category))];
-      if (!categories.includes(selectedCategory)) selectedCategory = 'All';
-      document.getElementById('menu-category-pills').innerHTML = categories.map(cat => `<button onclick="selectMenuCategory('${cat}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${cat === selectedCategory ? 'bg-slate-950 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(cat)}</button>`).join('');
-    }
-
-    function selectMenuCategory(cat) { selectedCategory = cat; renderCategoryPills(); renderCustomerMenu(); }
-
-    function renderCustomerMenu() {
-      const query = (document.getElementById('menu-search-input')?.value || '').toLowerCase().trim();
-      const grid = document.getElementById('customer-menu-grid');
-      const filtered = appState.menu.filter(item => (selectedCategory === 'All' || item.category === selectedCategory) && (!query || item.name.toLowerCase().includes(query) || item.category.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query))));
-      if (filtered.length === 0) { grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2"><i data-lucide="search-x" class="w-8 h-8 text-slate-400 mx-auto"></i><p class="font-bold text-slate-700">No dishes found</p></div>`; lucide.createIcons(); return; }
-      grid.innerHTML = filtered.map(item => {
-        const qty = customerSession.cart.find(c => c.id === item.id)?.qty || 0;
-        return `<div class="bg-white rounded-2xl border ${qty > 0 ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3.5"><div class="space-y-1.5"><div class="flex items-start justify-between gap-2"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">${escapeHtml(item.category)}</span><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-bold"><i data-lucide="clock" class="w-3 h-3 text-amber-600"></i>${item.prepTime} mins</span></div><h3 class="font-extrabold text-base text-slate-900 leading-snug">${escapeHtml(item.name)}</h3>${item.desc ? `<p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(item.desc)}</p>` : ''}</div><div class="flex items-center justify-between pt-3 border-t border-slate-100"><div><span class="text-[11px] text-slate-400 block leading-none">Price</span><span class="text-lg font-extrabold text-slate-900">₹${item.price}</span></div>${qty === 0 ? `<button onclick="addToCart('${item.id}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-extrabold text-xs shadow-sm transition-all flex items-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Add</span></button>` : `<div class="inline-flex items-center bg-slate-950 text-white rounded-xl p-1 shadow-sm"><button onclick="updateCartQty('${item.id}', -1)" class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center font-bold transition-colors"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button><span class="px-3 text-xs font-extrabold">${qty}</span><button onclick="updateCartQty('${item.id}', 1)" class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center font-bold transition-colors"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button></div>`}</div></div>`;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function addToCart(itemId) {
-      const menuItem = appState.menu.find(m => m.id === itemId); if (!menuItem) return;
-      const existing = customerSession.cart.find(c => c.id === itemId);
-      if (existing) existing.qty += 1; else customerSession.cart.push({ id: menuItem.id, name: menuItem.name, price: menuItem.price, prepTime: menuItem.prepTime, qty: 1 });
-      saveCustomerSession(); renderCustomerMenu(); renderCustomerCart();
-    }
-
-    function updateCartQty(itemId, delta) {
-      const idx = customerSession.cart.findIndex(c => c.id === itemId); if (idx === -1) return;
-      customerSession.cart[idx].qty += delta;
-      if (customerSession.cart[idx].qty <= 0) customerSession.cart.splice(idx, 1);
-      saveCustomerSession(); renderCustomerMenu(); renderCustomerCart();
-    }
-
-    function removeFromCart(itemId) { customerSession.cart = customerSession.cart.filter(c => c.id !== itemId); saveCustomerSession(); renderCustomerMenu(); renderCustomerCart(); }
-
-    function calculateCartTotalsAndPoints() {
-      const subtotal = customerSession.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const existingCustomer = findCustomerByPhone(customerSession.customerPhone);
-      const availablePoints = existingCustomer ? existingCustomer.points : 0;
-      const rate = appState.pointsRedemptionRate || 100;
-      let redeemedPoints = 0, discountAmount = 0;
-      if (customerSession.useAvailablePoints && availablePoints > 0 && subtotal > 0) {
-        redeemedPoints = roundPoints(Math.min(availablePoints, subtotal / rate));
-        discountAmount = Math.min(subtotal, Math.round((redeemedPoints * rate + Number.EPSILON) * 100) / 100);
-      }
-      const payableTotal = Math.max(0, Math.round((subtotal - discountAmount + Number.EPSILON) * 100) / 100);
-      return { subtotal, existingCustomer, availablePoints, rate, redeemedPoints, discountAmount, payableTotal, earnedPoints: roundPoints(payableTotal / 1000) };
-    }
-
-    function renderCustomerCart() {
-      const container = document.getElementById('cart-items-container'), countBadge = document.getElementById('cart-item-count-badge'), subtotalEl = document.getElementById('cart-subtotal-price'), discountRow = document.getElementById('cart-discount-row'), discountLabel = document.getElementById('cart-discount-label'), discountAmountEl = document.getElementById('cart-discount-amount'), totalPriceEl = document.getElementById('cart-total-price'), estTimeEl = document.getElementById('cart-est-time'), pointsEarnedEl = document.getElementById('cart-points-earned'), placeBtn = document.getElementById('place-order-btn'), fab = document.getElementById('mobile-cart-fab');
-      customerSession.cart = customerSession.cart.filter(c => appState.menu.some(m => m.id === c.id)).map(c => { const latest = appState.menu.find(m => m.id === c.id); return { ...c, name: latest.name, price: latest.price, prepTime: latest.prepTime }; });
-      const totalQty = customerSession.cart.reduce((sum, item) => sum + item.qty, 0);
-      const maxPrepTime = customerSession.cart.length > 0 ? Math.max(...customerSession.cart.map(i => i.prepTime)) : 0;
-      const calc = calculateCartTotalsAndPoints();
-
-      countBadge.textContent = `${totalQty} ${totalQty === 1 ? 'item' : 'items'}`;
-      subtotalEl.textContent = formatCurrency(calc.subtotal);
-      totalPriceEl.textContent = formatCurrency(calc.payableTotal);
-      estTimeEl.textContent = maxPrepTime > 0 ? `~${maxPrepTime} mins` : '0 mins';
-      pointsEarnedEl.textContent = `+${formatPoints(calc.earnedPoints)} pts`;
-      placeBtn.disabled = totalQty === 0;
-      document.getElementById('cart-point-rate-label').textContent = calc.rate;
-
-      const memberStatusEl = document.getElementById('loyalty-member-status'), availBadgeEl = document.getElementById('loyalty-available-badge'), toggleRow = document.getElementById('use-points-toggle-row'), useCheckbox = document.getElementById('use-points-checkbox'), discountPreviewEl = document.getElementById('loyalty-discount-preview');
-      if (calc.existingCustomer) {
-        memberStatusEl.textContent = `${calc.existingCustomer.name} · Available Balance`;
-        availBadgeEl.textContent = `${formatPoints(calc.availablePoints)} pts`;
-        if (calc.availablePoints > 0) {
-          toggleRow.classList.remove('hidden'); useCheckbox.checked = !!customerSession.useAvailablePoints;
-          discountPreviewEl.textContent = `-${formatCurrency(Math.min(calc.subtotal, roundPoints(calc.availablePoints * calc.rate)))}`;
-        } else toggleRow.classList.add('hidden');
-      } else {
-        memberStatusEl.textContent = (customerSession.customerPhone || '').length === 10 ? 'New Member · Auto-registers on order' : 'Enter 10-digit phone for points';
-        availBadgeEl.textContent = '0 pts'; toggleRow.classList.add('hidden');
-      }
-
-      if (calc.discountAmount > 0) { discountRow.classList.remove('hidden'); discountLabel.textContent = `Points Redeemed (${formatPoints(calc.redeemedPoints)} pts)`; discountAmountEl.textContent = `-${formatCurrency(calc.discountAmount)}`; }
-      else discountRow.classList.add('hidden');
-
-      if (totalQty > 0 && currentView === 'customer' && customerSession.hasEntered) { fab.classList.remove('hidden'); document.getElementById('fab-count').textContent = totalQty; document.getElementById('fab-total').textContent = formatCurrency(calc.payableTotal); }
-      else fab.classList.add('hidden');
-
-      const isDineIn = customerSession.orderType === 'Dine-In', cartDineBtn = document.getElementById('cart-type-dinein'), cartParcelBtn = document.getElementById('cart-type-parcel');
-      document.getElementById('cart-dinein-text').textContent = customerSession.fetchedTableNo ? `Dine-In · Table ${customerSession.fetchedTableNo}` : 'Dine-In';
-      document.getElementById('cart-table-indicator').textContent = isDineIn ? `Table #${customerSession.fetchedTableNo}` : (customerSession.fetchedTableNo ? `Saved: Table #${customerSession.fetchedTableNo}` : 'Takeaway');
-      cartDineBtn.className = isDineIn ? 'py-2 px-3 rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all' : 'py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
-      cartParcelBtn.className = !isDineIn ? 'py-2 px-3 rounded-xl border border-amber-500 bg-amber-50 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all' : 'py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
-
-      updatePaymentCardStyles();
-
-      if (customerSession.cart.length === 0) {
-        container.innerHTML = `<div class="py-6 text-center space-y-1.5 border-2 border-dashed border-slate-200 rounded-2xl"><i data-lucide="utensils" class="w-6 h-6 text-slate-300 mx-auto"></i><p class="text-xs font-bold text-slate-500">Your cart is empty</p><p class="text-[11px] text-slate-400">Add dishes from the menu to start your order</p></div>`;
-        lucide.createIcons(); return;
-      }
-
-      container.innerHTML = customerSession.cart.map(item => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80"><div class="min-w-0 flex-1"><div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.name)}</div><div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5"><span>₹${item.price} × ${item.qty} = <strong class="text-slate-800">₹${item.price * item.qty}</strong></span><span>· ${item.prepTime}m</span></div></div><div class="flex items-center gap-1.5 shrink-0"><div class="inline-flex items-center bg-white border border-slate-200 rounded-lg"><button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-slate-950 font-bold">-</button><span class="px-2 text-xs font-extrabold text-slate-900">${item.qty}</span><button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-slate-950 font-bold">+</button></div><button onclick="removeFromCart('${item.id}')" title="Remove item" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div>`).join('');
-      lucide.createIcons();
-    }
-
-    function updatePaymentCardStyles() {
-      document.querySelectorAll('.payment-radio-card').forEach(card => {
-        const radio = card.querySelector('input[type="radio"]');
-        card.classList.toggle('border-amber-500', !!(radio && radio.checked));
-        card.classList.toggle('bg-amber-50/50', !!(radio && radio.checked));
-        card.classList.toggle('ring-1', !!(radio && radio.checked));
-        card.classList.toggle('ring-amber-500/30', !!(radio && radio.checked));
-        card.classList.toggle('border-slate-200', !(radio && radio.checked));
-      });
-    }
-
-    function scrollToCart() { document.getElementById('customer-cart-panel')?.scrollIntoView({ behavior: 'smooth' }); }
-
-    function placeFinalOrder() {
-      if (customerSession.cart.length === 0) return;
-      if (customerSession.orderType === 'Dine-In' && !customerSession.fetchedTableNo) { document.getElementById('table-prompt-modal').classList.remove('hidden'); return; }
-      const phone = (customerSession.customerPhone || '').replace(/\D/g, ''), name = (customerSession.customerName || '').trim(), errorEl = document.getElementById('checkout-phone-error');
-      if (phone.length !== 10) { errorEl.textContent = 'Please enter a valid 10-digit mobile number to earn & use loyalty points.'; errorEl.classList.remove('hidden'); document.getElementById('checkout-phone')?.focus(); showToast('Enter a valid 10-digit phone number.', 'error'); return; }
-      if (!name) { errorEl.textContent = 'Please enter your name so we can record your loyalty points.'; errorEl.classList.remove('hidden'); document.getElementById('checkout-name')?.focus(); showToast('Please enter your name.', 'error'); return; }
-      errorEl.classList.add('hidden');
-
-      const calc = calculateCartTotalsAndPoints(), selectedPayment = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'Online', orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000), now = Date.now();
-      let custIdx = appState.customers.findIndex(c => c.phone === phone), newPointsBalance = 0, isNewlyRegistered = false;
-      if (custIdx !== -1) {
-        newPointsBalance = roundPoints(Math.max(0, (appState.customers[custIdx].points || 0) - calc.redeemedPoints) + calc.earnedPoints);
-        appState.customers[custIdx].name = name; appState.customers[custIdx].points = newPointsBalance;
-        appState.customers[custIdx].totalOrders = (appState.customers[custIdx].totalOrders || 0) + 1;
-        appState.customers[custIdx].totalSpent = Math.round(((appState.customers[custIdx].totalSpent || 0) + calc.payableTotal) * 100) / 100;
-        appState.customers[custIdx].lastOrderAt = now;
-      } else {
-        isNewlyRegistered = true; newPointsBalance = calc.earnedPoints;
-        appState.customers.unshift({ id: 'cust-' + now, name, phone, points: newPointsBalance, totalOrders: 1, totalSpent: calc.payableTotal, source: 'Auto (Order)', lastOrderAt: now });
-      }
-
-      appState.orders.unshift({
-        id: orderId, customerName: name, customerPhone: phone, items: customerSession.cart.map(c => ({ ...c })),
-        notes: (customerSession.specialNotes || '').trim(), orderType: customerSession.orderType, tableNo: customerSession.orderType === 'Dine-In' ? customerSession.fetchedTableNo : null,
-        paymentMethod: selectedPayment, subtotal: calc.subtotal, redeemedPoints: calc.redeemedPoints, discountAmount: calc.discountAmount, payableTotal: calc.payableTotal,
-        earnedPoints: calc.earnedPoints, newPointsBalance, status: 'received', isDelayed: false, createdAt: now, waitingAt: null, preparingAt: null, completedAt: null, archivedAt: null
-      });
-
-      enqueueBackgroundSave({ triggerCloud: true });
-      customerSession.myOrderIds.unshift(orderId); customerSession.cart = []; customerSession.specialNotes = ''; customerSession.useAvailablePoints = false;
-      const notesInput = document.getElementById('cart-special-notes'); if (notesInput) notesInput.value = '';
-      saveCustomerSession(); scheduleOrderToKitchenWaiting(orderId, 3200); renderAllViews();
-      showToast(isNewlyRegistered ? `Order ${orderId} placed! Registered "${name}" with +${formatPoints(calc.earnedPoints)} pts.` : `Order ${orderId} placed! Earned +${formatPoints(calc.earnedPoints)} pts (Balance: ${formatPoints(newPointsBalance)} pts).`, 'success');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderCustomerLiveTracker() {
-      const wrapper = document.getElementById('customer-live-tracker-wrapper'), list = document.getElementById('customer-orders-list');
-      let trackedOrders = appState.orders.filter(o => customerSession.myOrderIds.includes(o.id));
-      if (trackedOrders.length === 0 && customerSession.fetchedTableNo) trackedOrders = appState.orders.filter(o => o.orderType === 'Dine-In' && o.tableNo === customerSession.fetchedTableNo);
-      if (trackedOrders.length === 0) { wrapper.classList.add('hidden'); return; }
-      wrapper.classList.remove('hidden');
-
-      list.innerHTML = trackedOrders.map(order => {
-        const activeStep = (order.status === 'completed' || order.status === 'archived') ? 4 : (order.status === 'preparing' ? 3 : (order.status === 'waiting' ? 2 : 1));
-        const steps = [
-          { num: 1, title: 'Received order', desc: 'Order confirmed & routing to kitchen queue', icon: 'check-circle' },
-          { num: 2, title: 'Waiting', desc: 'Listed in Kitchen Waiting section', icon: 'clock' },
-          { num: 3, title: 'Preparing', desc: order.isDelayed ? 'Kitchen flagged a slight delay — finishing with care' : 'Chef is actively cooking your dishes', icon: 'flame' },
-          { num: 4, title: order.orderType === 'Dine-In' ? 'Completed / Getting it on to your table' : 'Ready for Parcel Pickup', desc: order.orderType === 'Dine-In' ? `Ready & heading to Table ${order.tableNo}` : 'Packed & ready at pickup counter', icon: 'sparkles' }
-        ];
-        const payable = typeof order.payableTotal === 'number' ? order.payableTotal : order.items.reduce((s, i) => s + i.price * i.qty, 0);
-        const earned = typeof order.earnedPoints === 'number' ? order.earnedPoints : roundPoints(payable / 1000);
-        const latestCust = findCustomerByPhone(order.customerPhone);
-        const displayBalance = latestCust ? latestCust.points : (order.newPointsBalance ?? earned);
-
-        return `<div class="bg-white rounded-2xl border-2 ${activeStep === 4 ? 'border-emerald-400' : (order.isDelayed ? 'border-rose-400' : 'border-amber-400/80')} p-4 sm:p-5 shadow-md space-y-4"><div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100"><div class="flex flex-wrap items-center gap-2"><span class="font-mono font-extrabold text-sm text-slate-900">${order.id}</span><span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${order.orderType === 'Dine-In' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${order.orderType === 'Dine-In' ? `Dine-In · Table ${order.tableNo}` : 'Parcel'}</span>${order.customerName ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(order.customerName)} (${order.customerPhone})</span>` : ''}<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${order.paymentMethod}</span>${order.isDelayed ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow-sm animate-pulse"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>DELAYED</span>` : ''}</div><div class="text-xs font-extrabold text-slate-900">Paid: <span class="text-amber-600">${formatCurrency(payable)}</span></div></div><div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-xs"><span class="font-extrabold text-amber-950 flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4 text-amber-600"></i>Loyalty Points</span><span class="font-mono font-bold text-slate-800">Redeemed: <strong class="text-rose-700">${formatPoints(order.redeemedPoints || 0)} pts</strong><span class="mx-1.5 text-slate-300">|</span>Earned: <strong class="text-emerald-700">+${formatPoints(earned)} pts</strong><span class="mx-1.5 text-slate-300">|</span>Balance: <strong class="text-amber-900">${formatPoints(displayBalance)} pts</strong></span></div><div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">${steps.map(step => {
-          const isDone = step.num < activeStep, isCurrent = step.num === activeStep;
-          let cardStyle = 'bg-slate-50 border-slate-200 text-slate-400', iconStyle = 'bg-slate-200 text-slate-500';
-          if (isDone) { cardStyle = 'bg-emerald-50/70 border-emerald-200 text-emerald-900'; iconStyle = 'bg-emerald-600 text-white'; }
-          else if (isCurrent) {
-            if (step.num === 4) { cardStyle = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20'; iconStyle = 'bg-emerald-600 text-white animate-bounce'; }
-            else if (step.num === 3 && order.isDelayed) { cardStyle = 'bg-rose-50 border-rose-500 text-rose-950 ring-2 ring-rose-500/25'; iconStyle = 'bg-rose-600 text-white animate-pulse'; }
-            else { cardStyle = 'bg-amber-50 border-amber-500 text-slate-950 ring-2 ring-amber-500/25'; iconStyle = 'bg-amber-500 text-slate-950 animate-pulse'; }
-          }
-          return `<div class="p-3 rounded-xl border transition-all ${cardStyle} flex sm:flex-col items-start gap-2.5"><div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${iconStyle}"><i data-lucide="${isDone ? 'check' : step.icon}" class="w-4 h-4"></i></div><div class="min-w-0"><div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-mono font-bold uppercase opacity-75">Step ${step.num}</span>${isCurrent ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-slate-950 text-white">Now</span>` : ''}${step.num === 3 && order.isDelayed && isCurrent ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-rose-600 text-white">Delayed</span>` : ''}</div><div class="font-extrabold text-xs leading-snug mt-0.5">${step.title}</div><div class="text-[11px] opacity-80 leading-tight mt-0.5">${step.desc}</div></div></div>`;
-        }).join('')}</div><div class="flex flex-wrap items-center justify-between gap-2 pt-1"><div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-bold text-slate-400 mr-1">Items:</span>${order.items.map(i => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}</div>${order.notes ? `<span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">Note: "${escapeHtml(order.notes)}"</span>` : ''}</div></div>`;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function setMobileKitchenTab(tab) {
-      mobileKitchenTab = tab;
-      ['waiting', 'preparing', 'completed'].forEach(t => {
-        document.getElementById(`k-col-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`k-tab-${t}`).className = t === tab ? 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm' : 'py-2 px-2 rounded-lg text-xs font-bold text-slate-600';
-      });
-    }
-
-    function moveOrderStatus(orderId, nextStatus, addDelayFlag = false) {
-      const idx = appState.orders.findIndex(o => o.id === orderId); if (idx === -1) return;
-      appState.orders[idx].status = nextStatus;
-      if (nextStatus === 'preparing') { if (!appState.orders[idx].preparingAt) appState.orders[idx].preparingAt = Date.now(); appState.orders[idx].completedAt = null; if (addDelayFlag) appState.orders[idx].isDelayed = true; }
-      else if (nextStatus === 'completed') appState.orders[idx].completedAt = Date.now();
-      enqueueBackgroundSave({ triggerCloud: true }); renderAllViews();
-      showToast(nextStatus === 'preparing' && addDelayFlag ? `Order ${orderId} returned to Preparing with DELAYED badge!` : (nextStatus === 'completed' ? `Order ${orderId} marked Completed (10s recall window active).` : `Order ${orderId} moved to ${nextStatus}.`), nextStatus === 'preparing' && addDelayFlag ? 'error' : (nextStatus === 'completed' ? 'success' : 'info'));
-    }
-
-    function toggleOrderDelayBadge(orderId) {
-      const idx = appState.orders.findIndex(o => o.id === orderId); if (idx === -1) return;
-      appState.orders[idx].isDelayed = !appState.orders[idx].isDelayed;
-      enqueueBackgroundSave({ triggerCloud: true }); renderAllViews();
-      showToast(appState.orders[idx].isDelayed ? `DELAYED badge added to ${orderId}` : `DELAYED badge removed from ${orderId}`, appState.orders[idx].isDelayed ? 'error' : 'info');
-    }
-
-    function renderKitchenPage() {
-      const clockEl = document.getElementById('kitchen-live-clock'); if (clockEl) clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const receivedOrders = appState.orders.filter(o => o.status === 'received'), waitingOrders = appState.orders.filter(o => o.status === 'waiting'), preparingOrders = appState.orders.filter(o => o.status === 'preparing'), completedOrders = appState.orders.filter(o => o.status === 'completed'), allCompletedArchive = appState.orders.filter(o => o.status === 'completed' || o.status === 'archived');
-      const activeKitchenCount = waitingOrders.length + preparingOrders.length, navBadge = document.getElementById('nav-kitchen-badge');
-      navBadge.textContent = activeKitchenCount; navBadge.classList.toggle('hidden', activeKitchenCount === 0);
-      const totalQueuedAll = receivedOrders.length + waitingOrders.length + preparingOrders.length, adminQueueBadge = document.getElementById('nav-admin-queue-badge');
-      adminQueueBadge.textContent = totalQueuedAll; adminQueueBadge.classList.toggle('hidden', totalQueuedAll === 0);
-      document.getElementById('kitchen-archive-count-badge').textContent = allCompletedArchive.length;
-      const lockIcon = document.getElementById('kitchen-archive-lock-icon');
-      if (lockIcon) { lockIcon.setAttribute('data-lucide', loggedInHeadChef ? 'unlock' : 'lock'); lockIcon.className = loggedInHeadChef ? 'w-3.5 h-3.5 text-emerald-400' : 'w-3.5 h-3.5 text-slate-400'; }
-      const intakePill = document.getElementById('kitchen-intake-pill');
-      if (receivedOrders.length > 0) { intakePill.classList.remove('hidden'); intakePill.classList.add('inline-flex'); document.getElementById('kitchen-intake-text').textContent = `${receivedOrders.length} order${receivedOrders.length > 1 ? 's' : ''} incoming → entering Waiting...`; }
-      else { intakePill.classList.add('hidden'); intakePill.classList.remove('inline-flex'); }
-      document.getElementById('k-count-waiting').textContent = waitingOrders.length; document.getElementById('k-count-preparing').textContent = preparingOrders.length; document.getElementById('k-count-completed').textContent = completedOrders.length;
-      document.getElementById('k-mob-count-waiting').textContent = waitingOrders.length; document.getElementById('k-mob-count-preparing').textContent = preparingOrders.length; document.getElementById('k-mob-count-completed').textContent = completedOrders.length;
-      renderKitchenColumn('k-list-waiting', waitingOrders, 'waiting'); renderKitchenColumn('k-list-preparing', preparingOrders, 'preparing'); renderKitchenColumn('k-list-completed', completedOrders, 'completed');
-      lucide.createIcons();
-    }
-
-    function renderKitchenColumn(containerId, orders, section) {
-      const container = document.getElementById(containerId);
-      if (orders.length === 0) { container.innerHTML = `<div class="bg-white/60 border border-dashed border-slate-300 rounded-2xl p-8 text-center"><p class="text-xs font-bold text-slate-400">${section === 'completed' ? 'No orders in 10s recall window' : `No orders in ${section}`}</p></div>`; return; }
-      container.innerHTML = orders.map(order => {
-        const targetPrepMins = Math.max(...order.items.map(i => i.prepTime));
-        const refTime = section === 'preparing' && order.preparingAt ? order.preparingAt : (order.waitingAt || order.createdAt);
-        const elapsedSecs = Math.max(0, Math.floor((Date.now() - refTime) / 1000));
-        const mins = String(Math.floor(elapsedSecs / 60)).padStart(2, '0'), secs = String(elapsedSecs % 60).padStart(2, '0');
-        const isOverdue = section === 'preparing' && elapsedSecs > targetPrepMins * 60;
-        let actionBlockHtml = '';
-        if (section === 'waiting') actionBlockHtml = `<button onclick="moveOrderStatus('${order.id}', 'preparing', false)" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5"><span>Start Preparing</span><i data-lucide="arrow-right" class="w-4 h-4"></i></button>`;
-        else if (section === 'preparing') actionBlockHtml = `<div class="space-y-2"><button onclick="moveOrderStatus('${order.id}', 'completed', false)" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Mark Completed</span></button><button onclick="toggleOrderDelayBadge('${order.id}')" class="w-full py-1.5 px-3 rounded-lg border ${order.isDelayed ? 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'} font-bold text-[11px] flex items-center justify-center gap-1 transition-colors"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>${order.isDelayed ? 'Remove Delay Badge' : 'Flag Delay Badge'}</span></button></div>`;
-        else if (section === 'completed') {
-          const remainingMs = Math.max(0, COMPLETED_RECALL_MS - Math.max(0, Date.now() - (order.completedAt || Date.now())));
-          const remainingSecs = Math.ceil(remainingMs / 1000), pct = Math.max(0, Math.min(100, (remainingMs / COMPLETED_RECALL_MS) * 100));
-          actionBlockHtml = `<div class="space-y-2.5 pt-1"><div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5"><div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-900"><span class="flex items-center gap-1"><i data-lucide="hourglass" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i>Auto-removing in</span><span class="font-mono text-xs px-2 py-0.5 rounded bg-emerald-600 text-white">${remainingSecs}s</span></div><div class="w-full h-1.5 bg-emerald-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 transition-all duration-200" style="width: ${pct}%"></div></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"><button onclick="moveOrderStatus('${order.id}', 'preparing', false)" class="py-2 px-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-extrabold text-[11px] flex items-center justify-center gap-1 transition-colors"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span>Back to Preparing</span></button><button onclick="moveOrderStatus('${order.id}', 'preparing', true)" class="py-2 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] shadow-sm flex items-center justify-center gap-1 transition-colors"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>Return + Delay Badge</span></button></div></div>`;
-        }
-        return `<div class="bg-white rounded-2xl border-2 ${order.isDelayed ? 'border-rose-500 ring-1 ring-rose-500/20' : (isOverdue ? 'border-amber-400' : 'border-slate-200')} p-4 shadow-sm space-y-3"><div class="flex items-start justify-between gap-2"><div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5"><span class="font-mono font-extrabold text-sm text-slate-900">${order.id}</span><span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${order.orderType === 'Dine-In' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-900 border border-amber-200'}">${order.orderType === 'Dine-In' ? `Dine-In · T-${order.tableNo}` : 'Parcel'}</span>${order.isDelayed ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-600 text-white uppercase tracking-wide animate-pulse"><i data-lucide="alert-circle" class="w-3 h-3"></i>DELAYED</span>` : ''}</div>${order.customerName ? `<div class="text-[11px] font-bold text-slate-700 flex items-center gap-1"><i data-lucide="user" class="w-3 h-3 text-slate-400"></i><span>${escapeHtml(order.customerName)} · <span class="font-mono text-slate-500">${order.customerPhone}</span></span></div>` : ''}<div class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5"><i data-lucide="wallet" class="w-3 h-3"></i><span>${order.paymentMethod}</span></div></div><div class="text-right shrink-0"><span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-mono text-xs font-bold ${isOverdue || order.isDelayed ? 'bg-rose-100 text-rose-700' : (section === 'preparing' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700')}"><i data-lucide="timer" class="w-3 h-3"></i>${mins}:${secs}</span><span class="block text-[10px] text-slate-400 mt-0.5">Target: ${targetPrepMins}m</span></div></div>${order.notes ? `<div class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">Note: ${escapeHtml(order.notes)}</div>` : ''}<ul class="divide-y divide-slate-100 border-y border-slate-100 py-1.5">${order.items.map(item => `<li class="py-1.5 flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-slate-950 text-amber-400 font-extrabold flex items-center justify-center text-xs shrink-0">${item.qty}</span><span class="font-bold text-slate-800">${escapeHtml(item.name)}</span></div><span class="text-[11px] font-medium text-slate-400">${item.prepTime}m</span></li>`).join('')}</ul>${actionBlockHtml}</div>`;
-      }).join('');
-    }
-
-    function toggleKitchenSound() {
-      kitchenSoundEnabled = !kitchenSoundEnabled;
-      document.getElementById('kitchen-sound-btn').innerHTML = kitchenSoundEnabled ? `<i data-lucide="volume-2" class="w-4 h-4 text-emerald-600"></i><span>Chime On</span>` : `<i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i><span>Muted</span>`;
-      lucide.createIcons();
-    }
-
-    function openHeadChefArchiveFlow() {
-      if (loggedInHeadChef && appState.headChefs.some(c => c.id === loggedInHeadChef.id)) { openCompletedArchiveModal(); return; }
-      loggedInHeadChef = null; saveHeadChefSession();
-      const hintBox = document.getElementById('chef-login-hint-box'), errorEl = document.getElementById('chef-login-error');
-      errorEl.classList.add('hidden'); document.getElementById('login-chef-username').value = ''; document.getElementById('login-chef-password').value = '';
-      hintBox.innerHTML = appState.headChefs.length === 0
-        ? `<div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2"><div class="font-extrabold flex items-center gap-1.5 text-amber-900"><i data-lucide="shield-alert" class="w-4 h-4 text-amber-600"></i><span>No Head Chef Login Created Yet</span></div><p class="leading-relaxed">Create Head Chef credentials in the <strong>Admin Panel</strong> first.</p><button type="button" onclick="closeHeadChefLoginModal(); switchView('admin'); switchAdminTab('chef');" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950 text-amber-400 font-bold text-[11px] hover:bg-slate-800 transition-colors"><span>Go to Admin Panel → Head Chef Logins</span><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button></div>`
-        : `<div class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600 flex items-center gap-2"><i data-lucide="key-round" class="w-4 h-4 text-slate-500 shrink-0"></i><span>Enter the Head Chef credentials created in the <strong>Admin Panel</strong>.</span></div>`;
-      document.getElementById('head-chef-login-modal').classList.remove('hidden'); lucide.createIcons();
-    }
-
-    function closeHeadChefLoginModal() { document.getElementById('head-chef-login-modal').classList.add('hidden'); }
-
-    function handleHeadChefLoginSubmit(e) {
-      e.preventDefault();
-      const username = document.getElementById('login-chef-username').value.trim(), password = document.getElementById('login-chef-password').value, errorEl = document.getElementById('chef-login-error');
-      const matched = appState.headChefs.find(c => c.username.toLowerCase() === username.toLowerCase() && c.password === password);
-      if (!matched) { errorEl.textContent = 'Invalid Head Chef username or password.'; errorEl.classList.remove('hidden'); return; }
-      loggedInHeadChef = { id: matched.id, fullName: matched.fullName, username: matched.username };
-      saveHeadChefSession(); closeHeadChefLoginModal(); renderKitchenPage(); openCompletedArchiveModal();
-      showToast(`Welcome, ${matched.fullName}! Archive unlocked.`, 'success');
-    }
-
-    function logoutHeadChef() { loggedInHeadChef = null; saveHeadChefSession(); closeCompletedArchiveModal(); renderKitchenPage(); showToast('Head Chef logged out.', 'info'); }
-    function openCompletedArchiveModal() { if (!loggedInHeadChef) return; document.getElementById('archive-logged-chef-badge').textContent = `Chef: ${loggedInHeadChef.fullName}`; document.getElementById('completed-archive-modal').classList.remove('hidden'); renderCompletedArchiveList(); lucide.createIcons(); }
-    function closeCompletedArchiveModal() { document.getElementById('completed-archive-modal').classList.add('hidden'); }
-
-    function renderCompletedArchiveList() {
-      const body = document.getElementById('completed-archive-body'), query = (document.getElementById('archive-search-input')?.value || '').toLowerCase().trim(), filter = document.getElementById('archive-filter-select')?.value || 'all';
-      let completedAll = appState.orders.filter(o => o.status === 'completed' || o.status === 'archived');
-      if (filter === 'delayed') completedAll = completedAll.filter(o => o.isDelayed);
-      else if (filter === 'dine-in') completedAll = completedAll.filter(o => o.orderType === 'Dine-In');
-      else if (filter === 'parcel') completedAll = completedAll.filter(o => o.orderType === 'Parcel');
-      if (query) completedAll = completedAll.filter(o => o.id.toLowerCase().includes(query) || (o.customerName && o.customerName.toLowerCase().includes(query)) || (o.customerPhone && o.customerPhone.includes(query)) || (o.tableNo && `table ${o.tableNo}`.includes(query)) || o.items.some(i => i.name.toLowerCase().includes(query)));
-      if (completedAll.length === 0) { body.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2"><i data-lucide="inbox" class="w-9 h-9 text-slate-300 mx-auto"></i><p class="font-extrabold text-slate-700 text-sm">No completed orders found</p></div>`; lucide.createIcons(); return; }
-      body.innerHTML = completedAll.map(order => {
-        const total = typeof order.payableTotal === 'number' ? order.payableTotal : order.items.reduce((s, i) => s + i.price * i.qty, 0);
-        const completedTimeStr = order.completedAt ? new Date(order.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Just now';
-        return `<div class="bg-white rounded-2xl border ${order.isDelayed ? 'border-rose-300' : 'border-slate-200'} p-4 shadow-sm space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-2"><span class="font-mono font-extrabold text-sm text-slate-900">${order.id}</span><span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${order.orderType === 'Dine-In' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${order.orderType === 'Dine-In' ? `Dine-In · Table ${order.tableNo}` : 'Parcel'}</span>${order.customerName ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(order.customerName)} (${order.customerPhone})</span>` : ''}${order.isDelayed ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white"><i data-lucide="alert-circle" class="w-3 h-3"></i>DELAYED</span>` : ''}</div><div class="text-right"><span class="font-extrabold text-sm text-slate-900">${formatCurrency(total)}</span><span class="block text-[11px] text-slate-400">Completed at ${completedTimeStr}</span></div></div><div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">${order.items.map(i => `<span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-bold text-slate-800">${i.qty}× ${escapeHtml(i.name)} <span class="text-slate-400 font-normal">(₹${i.price * i.qty})</span></span>`).join('')}</div></div>`;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function switchAdminTab(tab) {
-      ['menu', 'points', 'qr', 'chef', 'backup'].forEach(t => {
-        document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`admin-tab-${t}`).className = t === tab ? 'px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 bg-white text-slate-900 shadow-sm' : 'px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
-      });
-      if (tab === 'points') renderAdminPointsAndCustomers();
-      if (tab === 'qr') renderAdminQrGrid();
-      if (tab === 'chef') renderAdminHeadChefList();
-      if (tab === 'backup') renderAdminBackupAndHistory();
-      renderAdminSaveAndFirebaseStatus(); lucide.createIcons();
-    }
-
-    function handleAddMenuItem(e) {
-      e.preventDefault();
-      const name = document.getElementById('food-name').value.trim(), category = document.getElementById('food-category').value, desc = document.getElementById('food-desc').value.trim(), price = parseInt(document.getElementById('food-price').value, 10), prepTime = parseInt(document.getElementById('food-prep').value, 10);
-      if (!name || isNaN(price) || isNaN(prepTime)) return;
-      appState.menu.unshift({ id: 'item-' + Date.now(), name, category, desc, price, prepTime });
-      enqueueBackgroundSave({ triggerCloud: true });
-      ['food-name', 'food-desc', 'food-price', 'food-prep'].forEach(id => { document.getElementById(id).value = ''; });
-      renderAllViews(); showToast(`Added "${name}" (₹${price} · ${prepTime}m) to menu.`, 'success');
-    }
-
-    function getQueueStatsForMenuItem(menuItem) {
-      const activeOrders = appState.orders.filter(o => ['received', 'waiting', 'preparing'].includes(o.status) && o.items.some(i => i.id === menuItem.id || i.name.toLowerCase() === menuItem.name.toLowerCase()));
-      let totalQty = 0;
-      activeOrders.forEach(order => order.items.forEach(i => { if (i.id === menuItem.id || i.name.toLowerCase() === menuItem.name.toLowerCase()) totalQty += i.qty; }));
-      return { orderCount: activeOrders.length, totalQty };
-    }
-
-    function requestRemoveMenuItem(itemId) {
-      const item = appState.menu.find(m => m.id === itemId); if (!item) return;
-      const stats = getQueueStatsForMenuItem(item);
-      if (stats.orderCount > 0) openConfirmModal('Active Orders in Queue!', `"${item.name}" has ${stats.totalQty} qty across ${stats.orderCount} active order(s). Remove anyway?`, () => executeRemoveMenuItem(itemId));
-      else executeRemoveMenuItem(itemId);
-    }
-
-    function executeRemoveMenuItem(itemId) {
-      const item = appState.menu.find(m => m.id === itemId);
-      appState.menu = appState.menu.filter(m => m.id !== itemId);
-      enqueueBackgroundSave({ triggerCloud: true }); closeConfirmModal(); renderAllViews();
-      if (item) showToast(`Removed "${item.name}" from menu.`, 'info');
-    }
-
-    function updateAdminPointRedemptionRate(rawVal) {
-      const val = parseFloat(rawVal); if (isNaN(val) || val <= 0) return;
-      appState.pointsRedemptionRate = val; enqueueBackgroundSave({ triggerCloud: true }); updatePointsFormulaPreview(); renderCustomerCart(); renderAdminPointsAndCustomers();
-      showToast(`Redemption value set: 1 Point = ₹${val}`, 'success');
-    }
-
-    function updatePointsFormulaPreview() {
-      const sampleOrder = parseFloat(document.getElementById('points-calc-sample')?.value || '0'), earned = roundPoints(Math.max(0, sampleOrder) / 1000), worth = roundPoints(earned * (appState.pointsRedemptionRate || 100));
-      const resEl = document.getElementById('points-calc-result'), noteEl = document.getElementById('points-calc-redeem-note');
-      if (resEl) resEl.textContent = `${formatPoints(earned)} pts`;
-      if (noteEl) noteEl.textContent = `Worth ${formatCurrency(worth)} discount on their next order (at ₹${appState.pointsRedemptionRate}/pt).`;
-    }
-
-    function saveCustomerRecordToAdmin(name, phone, initialPoints = 0) {
-      const existingIdx = appState.customers.findIndex(c => c.phone === phone);
-      if (existingIdx !== -1) { appState.customers[existingIdx].name = name; appState.customers[existingIdx].points = roundPoints((appState.customers[existingIdx].points || 0) + initialPoints); showToast(`Updated customer ${name} (${phone}).`, 'success'); }
-      else { appState.customers.unshift({ id: 'cust-' + Date.now(), name, phone, points: initialPoints, totalOrders: 0, totalSpent: 0, source: 'Added by Admin', lastOrderAt: null }); showToast(`Added customer ${name} (${phone}) with ${formatPoints(initialPoints)} pts.`, 'success'); }
-      enqueueBackgroundSave({ triggerCloud: true }); renderAllViews();
-    }
-
-    function handleAdminAddCustomer(e) {
-      e.preventDefault();
-      const name = document.getElementById('admin-cust-name').value.trim(), phone = document.getElementById('admin-cust-phone').value.replace(/\D/g, ''), pts = roundPoints(Math.max(0, parseFloat(document.getElementById('admin-cust-points').value || '0')));
-      if (!name || phone.length !== 10) { showToast('Enter a valid customer name and 10-digit phone number.', 'error'); return; }
-      saveCustomerRecordToAdmin(name, phone, pts);
-      ['admin-cust-name', 'admin-cust-phone', 'admin-cust-points'].forEach(id => { document.getElementById(id).value = ''; });
-    }
-
-    function openAddCustomerModal() { document.getElementById('modal-cust-name').value = ''; document.getElementById('modal-cust-phone').value = ''; document.getElementById('modal-cust-points').value = '0'; document.getElementById('modal-cust-rate-hint').textContent = appState.pointsRedemptionRate || 100; document.getElementById('add-customer-modal').classList.remove('hidden'); lucide.createIcons(); }
-    function closeAddCustomerModal() { document.getElementById('add-customer-modal').classList.add('hidden'); }
-
-    function handleModalAddCustomer(e) {
-      e.preventDefault();
-      const name = document.getElementById('modal-cust-name').value.trim(), phone = document.getElementById('modal-cust-phone').value.replace(/\D/g, ''), pts = roundPoints(Math.max(0, parseFloat(document.getElementById('modal-cust-points').value || '0')));
-      if (!name || phone.length !== 10) { showToast('Enter a valid customer name and 10-digit phone number.', 'error'); return; }
-      saveCustomerRecordToAdmin(name, phone, pts); closeAddCustomerModal();
-    }
-
-    function openAdjustPointsModal(custId) {
-      const cust = appState.customers.find(c => c.id === custId); if (!cust) return;
-      adjustingCustomerId = custId;
-      document.getElementById('adjust-points-cust-label').textContent = `${cust.name} (${cust.phone})`;
-      document.getElementById('adjust-points-current-val').textContent = `${formatPoints(cust.points)} pts`;
-      document.getElementById('adjust-points-exact-input').value = formatPoints(cust.points);
-      document.getElementById('adjust-points-modal').classList.remove('hidden'); lucide.createIcons();
-    }
-
-    function closeAdjustPointsModal() { document.getElementById('adjust-points-modal').classList.add('hidden'); adjustingCustomerId = null; }
-
-    function quickNudgePoints(delta) {
-      const cust = appState.customers.find(c => c.id === adjustingCustomerId); if (!cust) return;
-      cust.points = roundPoints(Math.max(0, (cust.points || 0) + delta));
-      enqueueBackgroundSave({ triggerCloud: true });
-      document.getElementById('adjust-points-current-val').textContent = `${formatPoints(cust.points)} pts`;
-      document.getElementById('adjust-points-exact-input').value = formatPoints(cust.points);
-      renderAllViews(); showToast(`Updated ${cust.name}'s balance to ${formatPoints(cust.points)} pts.`, 'info');
-    }
-
-    function submitExactPointsSet(e) {
-      e.preventDefault();
-      const cust = appState.customers.find(c => c.id === adjustingCustomerId); if (!cust) return;
-      cust.points = roundPoints(Math.max(0, parseFloat(document.getElementById('adjust-points-exact-input').value || '0')));
-      enqueueBackgroundSave({ triggerCloud: true }); closeAdjustPointsModal(); renderAllViews();
-      showToast(`Set ${cust.name}'s balance to ${formatPoints(cust.points)} pts.`, 'success');
-    }
-
-    function deleteCustomerRecord(custId) {
-      const cust = appState.customers.find(c => c.id === custId); if (!cust) return;
-      openConfirmModal('Delete Customer Record?', `Remove ${cust.name} (${cust.phone}) and their ${formatPoints(cust.points)} points balance?`, () => {
-        appState.customers = appState.customers.filter(c => c.id !== custId);
-        enqueueBackgroundSave({ triggerCloud: true }); closeConfirmModal(); renderAllViews();
-        showToast(`Deleted customer record for ${cust.name}.`, 'info');
-      });
-    }
-
-    function renderAdminPointsAndCustomers() {
-      const rateInput = document.getElementById('admin-point-rate-input'); if (rateInput && document.activeElement !== rateInput) rateInput.value = appState.pointsRedemptionRate || 100;
-      updatePointsFormulaPreview();
-      const tbody = document.getElementById('admin-customers-tbody'), query = (document.getElementById('admin-cust-search')?.value || '').toLowerCase().trim();
-      const filtered = appState.customers.filter(c => !query || c.name.toLowerCase().includes(query) || c.phone.includes(query));
-      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400 font-semibold">No saved customer records found.</td></tr>`; return; }
-      tbody.innerHTML = filtered.map(cust => {
-        const worthInr = roundPoints((cust.points || 0) * (appState.pointsRedemptionRate || 100));
-        const lastDateStr = cust.lastOrderAt ? new Date(cust.lastOrderAt).toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' }) : (cust.source || 'Manual Entry');
-        return `<tr class="hover:bg-slate-50/80 transition-colors"><td class="py-3.5 px-4 font-extrabold text-slate-900">${escapeHtml(cust.name)}</td><td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-700">${escapeHtml(cust.phone)}</td><td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-extrabold bg-amber-100 text-amber-950 border border-amber-300"><i data-lucide="award" class="w-3.5 h-3.5 text-amber-600"></i>${formatPoints(cust.points)} pts</span><span class="block text-[10px] text-slate-400 mt-0.5">Worth ${formatCurrency(worthInr)}</span></td><td class="py-3.5 px-4 text-xs"><span class="font-bold text-slate-800">${cust.totalOrders || 0} orders</span><span class="block text-[11px] text-slate-500">${formatCurrency(cust.totalSpent || 0)} spent</span></td><td class="py-3.5 px-4 text-xs text-slate-500"><span class="block font-medium text-slate-700">${lastDateStr}</span><span class="text-[10px] text-slate-400">${escapeHtml(cust.source || 'Auto (Order)')}</span></td><td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap"><button onclick="openAdjustPointsModal('${cust.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-colors"><i data-lucide="sliders" class="w-3.5 h-3.5"></i><span>Adjust Pts</span></button><button onclick="deleteCustomerRecord('${cust.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Delete</span></button></td></tr>`;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function handleCreateHeadChef(e) {
-      e.preventDefault();
-      const fullName = document.getElementById('chef-fullname').value.trim(), username = document.getElementById('chef-username').value.trim(), password = document.getElementById('chef-password').value.trim();
-      if (!fullName || !username || !password) return;
-      if (appState.headChefs.some(c => c.username.toLowerCase() === username.toLowerCase())) { showToast(`Username "${username}" already exists.`, 'error'); return; }
-      appState.headChefs.unshift({ id: 'chef-' + Date.now(), fullName, username, password, createdAt: Date.now() });
-      enqueueBackgroundSave({ triggerCloud: true });
-      ['chef-fullname', 'chef-username', 'chef-password'].forEach(id => { document.getElementById(id).value = ''; });
-      renderAdminHeadChefList(); renderAdminPage(); showToast(`Head Chef login "${username}" created!`, 'success');
-    }
-
-    function deleteHeadChef(chefId) {
-      const target = appState.headChefs.find(c => c.id === chefId); if (!target) return;
-      openConfirmModal('Revoke Head Chef Login?', `Remove login access for "${target.fullName}" (@${target.username})?`, () => {
-        appState.headChefs = appState.headChefs.filter(c => c.id !== chefId);
-        if (loggedInHeadChef?.id === chefId) { loggedInHeadChef = null; saveHeadChefSession(); }
-        enqueueBackgroundSave({ triggerCloud: true }); closeConfirmModal(); renderAllViews();
-        showToast(`Removed Head Chef account "${target.username}".`, 'info');
-      });
-    }
-
-    function renderAdminHeadChefList() {
-      const list = document.getElementById('admin-chef-list');
-      document.getElementById('admin-chef-total-badge').textContent = `${appState.headChefs.length} ${appState.headChefs.length === 1 ? 'Account' : 'Accounts'}`;
-      if (appState.headChefs.length === 0) { list.innerHTML = `<div class="p-10 text-center space-y-2"><div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto"><i data-lucide="chef-hat" class="w-6 h-6"></i></div><p class="font-extrabold text-sm text-slate-700">No Head Chef Logins Created</p></div>`; lucide.createIcons(); return; }
-      list.innerHTML = appState.headChefs.map(chef => `<div class="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 transition-colors"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center font-extrabold shrink-0"><i data-lucide="chef-hat" class="w-5 h-5"></i></div><div><div class="font-extrabold text-sm text-slate-900">${escapeHtml(chef.fullName)}</div><div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs"><span class="font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">ID: ${escapeHtml(chef.username)}</span><span class="font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-semibold">PIN: ${escapeHtml(chef.password)}</span></div></div></div><button onclick="deleteHeadChef('${chef.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Revoke</span></button></div>`).join('');
-      lucide.createIcons();
-    }
-
-    function buildFullBackupPayload() { return { app: 'Spice & Saffron POS', exportedAt: new Date().toISOString(), summary: { customersCount: appState.customers.length, menuItemsCount: appState.menu.length, headChefsCount: appState.headChefs.length, ordersHistoryCount: appState.orders.length }, data: { customers: appState.customers, menu: appState.menu, headChefs: appState.headChefs, orders: appState.orders, tables: appState.tables, pointsRedemptionRate: appState.pointsRedemptionRate } }; }
-    function triggerFileDownload(content, filename, mimeType) { const blob = new Blob([content], { type: mimeType }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    function downloadFullJsonBackup() { triggerFileDownload(JSON.stringify(buildFullBackupPayload(), null, 2), `spice-saffron-pos-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`, 'application/json;charset=utf-8'); showToast('Downloaded full backup (.JSON).', 'success'); }
-
-    function handleRestoreJsonBackup(event) {
-      const file = event.target.files?.[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result), root = parsed.data ? parsed.data : parsed;
-          if (!Array.isArray(root.customers) || !Array.isArray(root.menu) || !Array.isArray(root.orders)) throw new Error('Invalid backup format.');
-          openConfirmModal('Restore Full Backup (.JSON)?', `Replace current records with ${root.customers.length} Customer(s), ${root.menu.length} Menu Item(s), ${(root.headChefs || []).length} Head Chef Login(s), and ${root.orders.length} Order(s)?`, () => {
-            appState.customers = root.customers; appState.menu = root.menu; appState.headChefs = Array.isArray(root.headChefs) ? root.headChefs : []; appState.orders = root.orders;
-            appState.tables = Array.isArray(root.tables) && root.tables.length > 0 ? root.tables : [1, 2, 3, 4];
-            appState.pointsRedemptionRate = typeof root.pointsRedemptionRate === 'number' && root.pointsRedemptionRate > 0 ? root.pointsRedemptionRate : 100;
-            enqueueBackgroundSave({ triggerCloud: true }); resumeReceivedOrderTimers(); closeConfirmModal(); renderAllViews();
-            showToast('All data restored!', 'success');
-          });
-        } catch (err) { showToast(`Failed to restore backup: ${err.message}`, 'error'); }
-        finally { event.target.value = ''; }
-      };
-      reader.readAsText(file);
-    }
-
-    function escapeCsvCell(val) { const str = String(val ?? ''); return (str.includes(',') || str.includes('"') || str.includes('\n')) ? `"${str.replace(/"/g, '""')}"` : str; }
-    function exportCustomersCsv() {
-      const csv = [['Customer Name', 'Phone Number', 'Available Points', 'Total Orders', 'Total Spent (INR)', 'Source', 'Last Order Date'], ...appState.customers.map(c => [c.name, c.phone, formatPoints(c.points), c.totalOrders || 0, c.totalSpent || 0, c.source || 'Auto (Order)', c.lastOrderAt ? new Date(c.lastOrderAt).toLocaleString() : 'N/A'])].map(r => r.map(escapeCsvCell).join(',')).join('\n');
-      triggerFileDownload(csv, `customers-loyalty-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
-      showToast(`Exported ${appState.customers.length} customer records to CSV.`, 'success');
-    }
-
-    function exportOrdersHistoryCsv() {
-      const csv = [['Order ID', 'Date & Time', 'Customer Name', 'Customer Phone', 'Order Type', 'Table No', 'Payment Method', 'Items', 'Subtotal (INR)', 'Points Redeemed', 'Discount (INR)', 'Payable Total (INR)', 'Points Earned', 'Status', 'Delayed Flag'], ...appState.orders.map(o => [o.id, new Date(o.createdAt).toLocaleString(), o.customerName || 'Guest', o.customerPhone || '', o.orderType, o.tableNo || 'Parcel', o.paymentMethod, o.items.map(i => `${i.qty}x ${i.name}`).join(' | '), o.subtotal ?? o.items.reduce((s, i) => s + i.price * i.qty, 0), formatPoints(o.redeemedPoints || 0), o.discountAmount || 0, o.payableTotal ?? o.items.reduce((s, i) => s + i.price * i.qty, 0), formatPoints(o.earnedPoints || 0), o.status.toUpperCase(), o.isDelayed ? 'YES' : 'NO'])].map(r => r.map(escapeCsvCell).join(',')).join('\n');
-      triggerFileDownload(csv, `orders-history-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
-      showToast(`Exported ${appState.orders.length} orders to CSV.`, 'success');
-    }
-
-    function renderAdminBackupAndHistory() {
-      document.getElementById('backup-stat-customers').textContent = appState.customers.length;
-      document.getElementById('backup-stat-menu').textContent = appState.menu.length;
-      document.getElementById('backup-stat-chefs').textContent = appState.headChefs.length;
-      document.getElementById('backup-stat-orders').textContent = appState.orders.length;
-      renderAdminSaveAndFirebaseStatus();
-      const tbody = document.getElementById('admin-orders-history-tbody'), query = (document.getElementById('admin-orders-history-search')?.value || '').toLowerCase().trim();
-      const filtered = appState.orders.filter(o => !query || o.id.toLowerCase().includes(query) || (o.customerName && o.customerName.toLowerCase().includes(query)) || (o.customerPhone && o.customerPhone.includes(query)) || o.items.some(i => i.name.toLowerCase().includes(query)));
-      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400 font-semibold">No orders in history matching your search.</td></tr>`; return; }
-      const statusBadgeMap = { received: 'bg-sky-100 text-sky-800', waiting: 'bg-amber-100 text-amber-900', preparing: 'bg-blue-100 text-blue-800', completed: 'bg-emerald-100 text-emerald-800', archived: 'bg-slate-200 text-slate-800' };
-      tbody.innerHTML = filtered.map(order => {
-        const payable = typeof order.payableTotal === 'number' ? order.payableTotal : order.items.reduce((s, i) => s + i.price * i.qty, 0);
-        const earned = typeof order.earnedPoints === 'number' ? order.earnedPoints : roundPoints(payable / 1000);
-        return `<tr class="hover:bg-slate-50/80 transition-colors"><td class="py-3 px-4"><div class="font-mono font-extrabold text-slate-900">${order.id}</div><div class="text-[11px] text-slate-400">${new Date(order.createdAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></td><td class="py-3 px-4"><div class="font-bold text-slate-900">${escapeHtml(order.customerName || 'Guest')}</div><div class="font-mono text-[11px] text-slate-500">${escapeHtml(order.customerPhone || '—')}</div></td><td class="py-3 px-4"><span class="inline-block px-2 py-0.5 rounded-md font-bold text-[11px] ${order.orderType === 'Dine-In' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}">${order.orderType === 'Dine-In' ? `Dine-In · T-${order.tableNo}` : 'Parcel'}</span><div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(order.paymentMethod)}</div></td><td class="py-3 px-4 max-w-xs"><div class="flex flex-wrap gap-1">${order.items.map(i => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold text-[11px]">${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}</div></td><td class="py-3 px-4"><div class="font-extrabold text-slate-900">${formatCurrency(payable)}</div><div class="font-mono text-[10px] text-emerald-700 font-bold">+${formatPoints(earned)} pts</div></td><td class="py-3 px-4"><span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${statusBadgeMap[order.status] || 'bg-slate-100 text-slate-700'}">${order.status}</span>${order.isDelayed ? `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold">DELAYED</span>` : ''}</td></tr>`;
-      }).join('');
-    }
-
-    function renderAdminPage() {
-      const tbody = document.getElementById('admin-menu-tbody');
-      document.getElementById('admin-menu-count').textContent = `${appState.menu.length} Items`;
-      document.getElementById('admin-customers-count-pill').textContent = appState.customers.length;
-      document.getElementById('admin-chef-count-pill').textContent = appState.headChefs.length;
-      renderAdminSaveAndFirebaseStatus();
-      tbody.innerHTML = appState.menu.length === 0
-        ? `<tr><td colspan="5" class="py-10 text-center text-xs text-slate-400 font-semibold">No food items in menu.</td></tr>`
-        : appState.menu.map(item => {
-            const stats = getQueueStatsForMenuItem(item);
-            return `<tr class="hover:bg-slate-50/80 transition-colors"><td class="py-3.5 px-4"><div class="font-bold text-slate-900">${escapeHtml(item.name)}</div><div class="text-[11px] text-slate-400">${escapeHtml(item.category)}${item.desc ? ` · ${escapeHtml(item.desc)}` : ''}</div></td><td class="py-3.5 px-4 font-extrabold text-slate-800">₹${item.price}</td><td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>${item.prepTime} mins</span></td><td class="py-3.5 px-4">${stats.orderCount > 0 ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300"><span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>In Queue: ${stats.totalQty} qty (${stats.orderCount} ${stats.orderCount === 1 ? 'order' : 'orders'})</span>` : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>No active queue</span>`}</td><td class="py-3.5 px-4 text-right"><button onclick="requestRemoveMenuItem('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Remove</span></button></td></tr>`;
-          }).join('');
-      if (!document.getElementById('admin-panel-points').classList.contains('hidden')) renderAdminPointsAndCustomers();
-      if (!document.getElementById('admin-panel-qr').classList.contains('hidden')) renderAdminQrGrid();
-      if (!document.getElementById('admin-panel-chef').classList.contains('hidden')) renderAdminHeadChefList();
-      if (!document.getElementById('admin-panel-backup').classList.contains('hidden')) renderAdminBackupAndHistory();
-      lucide.createIcons();
-    }
-
-    function getTableQrUrl(tableNum) { return `${window.location.href.split('?')[0].split('#')[0]}?table=${tableNum}`; }
-    function buildFallbackQrSvg(seedNum, size = 128) {
-      const cells = 21; let rects = '';
-      for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) {
-        const isTopLeft = r < 7 && c < 7, isTopRight = r < 7 && c >= cells - 7, isBotLeft = r >= cells - 7 && c < 7;
-        const filled = (isTopLeft || isTopRight || isBotLeft) ? (function () { const lr = isBotLeft ? r - (cells - 7) : r, lc = isTopRight ? c - (cells - 7) : c; return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4); })() : (((r * 31 + c * 17 + Number(seedNum) * 13) ^ (r * c)) % 5 === 0 || ((r * 31 + c * 17 + Number(seedNum) * 13) ^ (r * c)) % 5 === 2);
-        if (filled) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`;
-      }
-      return `<svg viewBox="0 0 ${cells} ${cells}" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="${cells}" height="${cells}" fill="#ffffff"/>${rects}</svg>`;
-    }
-    function handleQrImgError(imgEl, tableNum, size = 128) { if (imgEl.parentElement) imgEl.parentElement.innerHTML = buildFallbackQrSvg(tableNum, size); }
-
-    function handleAddTableQr(e) {
-      e.preventDefault();
-      const input = document.getElementById('new-table-number'), num = parseInt(input.value, 10);
-      if (isNaN(num) || num < 1) return;
-      if (!appState.tables.includes(num)) { appState.tables.push(num); appState.tables.sort((a, b) => a - b); enqueueBackgroundSave({ triggerCloud: true }); showToast(`Generated QR code for Table ${num}.`, 'success'); }
-      else showToast(`Table ${num} QR already exists.`, 'info');
-      input.value = ''; renderAdminQrGrid();
-    }
-
-    function renderAdminQrGrid() {
-      document.getElementById('admin-qr-grid').innerHTML = appState.tables.map(tableNum => {
-        const targetUrl = getTableQrUrl(tableNum), qrApiSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(targetUrl)}`;
-        return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col items-center text-center space-y-3"><div class="w-full flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-slate-950 text-amber-400 font-extrabold text-xs">Table #${tableNum}</span><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Dine-In QR</span></div><div class="p-3 bg-white rounded-2xl border border-slate-200 shadow-inner flex items-center justify-center min-h-[152px] min-w-[152px]"><img src="${qrApiSrc}" alt="QR Code Table ${tableNum}" width="128" height="128" class="w-32 h-32 rounded-lg" onerror="handleQrImgError(this, ${tableNum}, 128)" /></div><div class="w-full bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/80 font-mono text-[10px] text-slate-500 truncate" title="${targetUrl}">?table=${tableNum}</div><div class="w-full grid grid-cols-2 gap-2 pt-1"><button onclick="printSingleTableQr(${tableNum})" class="py-2 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 transition-colors"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print</span></button><button onclick="applyScannedTable('${tableNum}', true)" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1 transition-colors"><i data-lucide="scan-line" class="w-3.5 h-3.5"></i><span>Simulate Scan</span></button></div></div>`;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function printSingleTableQr(tableNum) {
-      const targetUrl = getTableQrUrl(tableNum), qrApiSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(targetUrl)}`, printArea = document.getElementById('print-qr-area');
-      printArea.innerHTML = `<div style="border: 3px solid #0f172a; border-radius: 24px; padding: 36px; text-align: center; font-family: Inter, sans-serif;"><h2 style="font-size: 24px; font-weight: 800; margin-bottom: 4px;">Spice &amp; Saffron</h2><p style="font-size: 14px; color: #475569; margin-bottom: 20px;">Scan to Order &amp; Earn Loyalty Points</p><div style="display: inline-block; padding: 16px; border: 1px solid #e2e8f0; border-radius: 16px;"><img src="${qrApiSrc}" width="220" height="220" onerror="handleQrImgError(this, ${tableNum}, 220)" /></div><div style="margin-top: 20px; font-size: 28px; font-weight: 900;">TABLE #${tableNum}</div><div style="margin-top: 6px; font-size: 11px; color: #64748b; font-family: monospace;">${targetUrl}</div></div>`;
-      setTimeout(() => window.print(), 200);
-    }
-
-    function openQrScannerModal() {
-      document.getElementById('scanner-modal-tables').innerHTML = appState.tables.map(t => `<button onclick="applyScannedTable('${t}', true)" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-500 text-slate-900 hover:text-slate-950 border border-amber-200 font-extrabold text-xs transition-all flex items-center justify-center gap-1.5"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i><span>Table ${t}</span></button>`).join('');
-      document.getElementById('qr-scanner-modal').classList.remove('hidden'); lucide.createIcons();
-    }
-
-    function closeQrScannerModal() {
-      document.getElementById('qr-scanner-modal').classList.add('hidden');
-      if (cameraStream) { cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; }
-      document.getElementById('qr-camera-video').classList.add('hidden'); document.getElementById('qr-viewfinder-placeholder').classList.remove('hidden');
-    }
-
-    async function startLiveCamera() {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) { showToast('Camera API unavailable here. Tap any Table QR below to simulate scan.', 'info'); return; }
-        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        const video = document.getElementById('qr-camera-video'); video.srcObject = cameraStream; video.classList.remove('hidden'); document.getElementById('qr-viewfinder-placeholder').classList.add('hidden');
-      } catch (err) { showToast('Camera permission denied. Tap any Table QR button below to simulate scanning.', 'info'); }
-    }
-
-    let pendingConfirmCallback = null;
-    function openConfirmModal(title, message, onConfirm) { document.getElementById('confirm-modal-title').textContent = title; document.getElementById('confirm-modal-message').textContent = message; pendingConfirmCallback = onConfirm; document.getElementById('confirm-modal-action-btn').onclick = () => { if (pendingConfirmCallback) pendingConfirmCallback(); }; document.getElementById('confirm-modal').classList.remove('hidden'); lucide.createIcons(); }
-    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); pendingConfirmCallback = null; }
-
-    function showToast(message, type = 'info') {
-      const toast = document.createElement('div');
-      const colors = { success: 'bg-slate-950 text-white border-emerald-500/60', info: 'bg-slate-950 text-white border-amber-400/60', error: 'bg-rose-950 text-white border-rose-500' };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${escapeHtml(message)}</span><button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white">✕</button>`;
-      document.getElementById('toast-container').appendChild(toast);
-      setTimeout(() => toast.remove(), 3800);
-    }
-
-    function playNotificationChime() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return;
-        const ctx = new AudioCtx(), osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.setValueAtTime(660, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-        osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.36);
-      } catch (e) {}
-    }
-
-    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-
-    function renderAllViews() {
-      updateSimulatorBarDisplay();
-      renderCustomerPage(); renderKitchenPage(); renderAdminPage();
-      if (!document.getElementById('completed-archive-modal').classList.contains('hidden')) renderCompletedArchiveList();
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadFirebaseConfigFromStorage();
-      loadStateFromStorage();
-      loadCustomerSession();
-      resumeReceivedOrderTimers();
-
-      const urlTable = parseTableFromUrl();
-      if (urlTable) applyScannedTable(urlTable, false);
-
-      updateSimulatorBarDisplay();
-      switchView('customer');
-
-      if (hasValidFirebaseConfig()) {
-        if (window.FirebaseSDK) initFirebaseClientAndListener(true);
-        else window.addEventListener('firebase-sdk-ready', () => initFirebaseClientAndListener(true), { once: true });
-      }
-
-      setInterval(() => checkCompletedTenSecondExpiry(), 250);
-    });
-  </script>
+  <!-- External Application JavaScript -->
+  <script src="app.js"></script>
 </body>
 </html>
