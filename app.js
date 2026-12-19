@@ -614,7 +614,7 @@ function parsePastedFirebaseConfig(silent = false) {
   syncFirebaseConfigInputsInMemory();
 
   if (!silent) {
-    if (apiKey && projectId) showToast('Firebase config fields auto-filled! Click "Connect & Sync Firebase".', 'success');
+    if (apiKey && projectId) showToast('Firebase config fields auto-filled! Click "Push Cloud" or "Pull Cloud".', 'success');
     else showToast('Could not detect apiKey and projectId in pasted snippet.', 'error');
   }
 }
@@ -803,19 +803,6 @@ async function flushFirebaseCloudQueue(silent = true) {
   } finally {
     persistenceEngine.fbInFlight = false;
     if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
-  }
-}
-
-async function connectAndSyncFirebase() {
-  readFirebaseFormInputs();
-  if (!hasValidFirebaseConfig()) {
-    showToast('Please enter your Firebase API Key and Project ID.', 'error');
-    return;
-  }
-  const ok = await initFirebaseClientAndListener(false);
-  if (ok) {
-    persistenceEngine.fbDirty = true;
-    await flushFirebaseCloudQueue(false);
   }
 }
 
