@@ -585,7 +585,7 @@ function toggleFirebaseAnonAuth(enabled) {
   if (hasValidFirebaseConfig()) initFirebaseClientAndListener(true);
 }
 
-async function initFirebaseClientAndListener(silent = true) {
+async function initFirebaseClientAndListener(silent = true, skipAutoPush = false) {
   if (!hasValidFirebaseConfig()) {
     persistenceEngine.fbStatus = 'not_configured';
     if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
@@ -658,10 +658,10 @@ async function initFirebaseClientAndListener(silent = true) {
         persistenceEngine.fbApplyingRemoteSnapshot = false;
         resumeReceivedOrderTimers();
         renderAllViews();
-      } else if (localLastSaved > remoteLastSaved && persistenceEngine.fbAutoSync) {
+      } else if (!skipAutoPush && localLastSaved > remoteLastSaved && persistenceEngine.fbAutoSync) {
         persistenceEngine.fbDirty = true;
       }
-    } else if (persistenceEngine.fbAutoSync) {
+    } else if (!skipAutoPush && persistenceEngine.fbAutoSync) {
       persistenceEngine.fbDirty = true;
     }
 
@@ -670,7 +670,7 @@ async function initFirebaseClientAndListener(silent = true) {
     persistenceEngine.fbLastError = null;
     if (currentView === 'admin') renderAdminSaveAndFirebaseStatus();
 
-    if (persistenceEngine.fbDirty && persistenceEngine.fbAutoSync) {
+    if (!skipAutoPush && persistenceEngine.fbDirty && persistenceEngine.fbAutoSync) {
       flushFirebaseCloudQueue(true);
     }
     return true;
@@ -747,6 +747,20 @@ async function pushLocalDataToFirebase(silent = false) {
     showToast('Enter your Firebase API Key first.', 'error');
     return;
   }
+
+  if (!silent) {
+    openConfirmModal(
+      'Push Local Data to Cloud?',
+      `This will overwrite your Firebase Firestore document (${persistenceEngine.fbDocPath}) with your local state: ${appState.customers.length} Customer(s), ${appState.menu.length} Menu Item(s), and ${appState.orders.length} Order(s). Continue?`,
+      async () => {
+        closeConfirmModal();
+        persistenceEngine.fbDirty = true;
+        await flushFirebaseCloudQueue(false);
+      }
+    );
+    return;
+  }
+
   persistenceEngine.fbDirty = true;
   await flushFirebaseCloudQueue(silent);
 }
@@ -759,7 +773,7 @@ async function pullDataFromFirebase(silent = false) {
     return;
   }
   if (!firebaseRuntime.db) {
-    const ready = await initFirebaseClientAndListener(silent);
+    const ready = await initFirebaseClientAndListener(silent, true);
     if (!ready) return;
   }
 
@@ -774,28 +788,48 @@ async function pullDataFromFirebase(silent = false) {
     }
 
     const remote = snap.data();
-    persistenceEngine.fbApplyingRemoteSnapshot = true;
-    if (Array.isArray(remote.menu)) appState.menu = remote.menu;
-    if (Array.isArray(remote.orders)) appState.orders = remote.orders;
-    if (Array.isArray(remote.tables)) appState.tables = remote.tables;
-    if (Array.isArray(remote.headChefs)) appState.headChefs = remote.headChefs;
-    if (Array.isArray(remote.customers)) appState.customers = remote.customers;
-    if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) {
-      appState.pointsRedemptionRate = remote.pointsRedemptionRate;
+
+    const applyRemoteData = () => {
+      persistenceEngine.fbApplyingRemoteSnapshot = true;
+      if (Array.isArray(remote.menu)) appState.menu = remote.menu;
+      if (Array.isArray(remote.orders)) appState.orders = remote.orders;
+      if (Array.isArray(remote.tables)) appState.tables = remote.tables;
+      if (Array.isArray(remote.headChefs)) appState.headChefs = remote.headChefs;
+      if (Array.isArray(remote.customers)) appState.customers = remote.customers;
+      if (typeof remote.pointsRedemptionRate === 'number' && remote.pointsRedemptionRate > 0) {
+        appState.pointsRedemptionRate = remote.pointsRedemptionRate;
+      }
+      appState.lastSavedAt = Number(remote.lastSavedAt || Date.now());
+      persistenceEngine.fbApplyingRemoteSnapshot = false;
+
+      persistenceEngine.localDirty = true;
+      flushLocalStorageQueue(true);
+      persistenceEngine.fbLastSyncAt = Date.now();
+      persistenceEngine.fbStatus = 'connected';
+      persistenceEngine.fbLastError = null;
+      saveFirebaseConfigToStorage();
+
+      resumeReceivedOrderTimers();
+      renderAllViews();
+      if (!silent) showToast('Pulled latest Customers, Menu, Chef Logins & Orders from Firebase Firestore!', 'success');
+    };
+
+    if (!silent) {
+      const rCust = Array.isArray(remote.customers) ? remote.customers.length : 0;
+      const rMenu = Array.isArray(remote.menu) ? remote.menu.length : 0;
+      const rOrders = Array.isArray(remote.orders) ? remote.orders.length : 0;
+      openConfirmModal(
+        'Pull Cloud Data & Replace Local?',
+        `Replace your local data (${appState.customers.length} customers, ${appState.orders.length} orders) with Firestore data (${rCust} customers, ${rMenu} menu items, ${rOrders} orders)?`,
+        () => {
+          closeConfirmModal();
+          applyRemoteData();
+        }
+      );
+      return;
     }
-    appState.lastSavedAt = Number(remote.lastSavedAt || Date.now());
-    persistenceEngine.fbApplyingRemoteSnapshot = false;
 
-    persistenceEngine.localDirty = true;
-    flushLocalStorageQueue(true);
-    persistenceEngine.fbLastSyncAt = Date.now();
-    persistenceEngine.fbStatus = 'connected';
-    persistenceEngine.fbLastError = null;
-    saveFirebaseConfigToStorage();
-
-    resumeReceivedOrderTimers();
-    renderAllViews();
-    if (!silent) showToast('Pulled latest Customers, Menu, Chef Logins & Orders from Firebase Firestore!', 'success');
+    applyRemoteData();
   } catch (err) {
     persistenceEngine.fbLastError = err?.message || 'Failed to pull from Firestore';
     renderAdminSaveAndFirebaseStatus();
@@ -2924,4 +2958,4 @@ window.addEventListener('DOMContentLoaded', () => {
   setInterval(() => {
     checkCompletedTenSecondExpiry();
   }, 250);
-});
+})
