@@ -43,72 +43,6 @@ const DEFAULT_MENU = [
   { id: 'item-6', name: 'Chocolate Lava Brownie', category: 'Desserts', diet: 'egg', desc: 'Warm dark chocolate fondant with molten fudge center', price: 190, prepTime: 7 },
 ];
 
-function getSeedCustomers() {
-  const now = Date.now();
-  return [
-    { id: 'cust-1', name: 'Aarav Sharma', phone: '9876543210', points: 2.45, totalOrders: 3, totalSpent: 2450, source: 'Auto (Order)', lastOrderAt: now - 3600 * 1000 * 5 },
-    { id: 'cust-2', name: 'Priya Nair', phone: '9123456789', points: 1.12, totalOrders: 2, totalSpent: 1120, source: 'Auto (Order)', lastOrderAt: now - 3600 * 1000 * 24 }
-  ];
-}
-
-function getSeedOrders() {
-  const now = Date.now();
-  return [
-    {
-      id: 'ORD-1041',
-      customerName: 'Aarav Sharma',
-      customerPhone: '9876543210',
-      items: [
-        { id: 'item-3', name: 'Butter Chicken Bowl', price: 380, prepTime: 18, qty: 1 },
-        { id: 'item-5', name: 'Cold Coffee Frappe', price: 160, prepTime: 5, qty: 1 }
-      ],
-      notes: 'Less spicy please',
-      orderType: 'Dine-In',
-      tableNo: '2',
-      paymentMethod: 'Online',
-      subtotal: 540,
-      redeemedPoints: 0,
-      discountAmount: 0,
-      payableTotal: 540,
-      earnedPoints: 0.54,
-      newPointsBalance: 2.45,
-      status: 'preparing',
-      isDelayed: false,
-      createdAt: now - 3 * 60 * 1000,
-      waitingAt: now - 2.9 * 60 * 1000,
-      preparingAt: now - 85 * 1000,
-      completedAt: null,
-      archivedAt: null
-    },
-    {
-      id: 'ORD-1042',
-      customerName: 'Priya Nair',
-      customerPhone: '9123456789',
-      items: [
-        { id: 'item-1', name: 'Paneer Tikka Burger', price: 240, prepTime: 12, qty: 2 },
-        { id: 'item-2', name: 'Truffle Masala Fries', price: 180, prepTime: 8, qty: 1 }
-      ],
-      notes: '',
-      orderType: 'Parcel',
-      tableNo: null,
-      paymentMethod: 'Pay at Counter',
-      subtotal: 660,
-      redeemedPoints: 0,
-      discountAmount: 0,
-      payableTotal: 660,
-      earnedPoints: 0.66,
-      newPointsBalance: 1.12,
-      status: 'waiting',
-      isDelayed: false,
-      createdAt: now - 40 * 1000,
-      waitingAt: now - 36 * 1000,
-      preparingAt: null,
-      completedAt: null,
-      archivedAt: null
-    }
-  ];
-}
-
 let appState = {
   menu: [],
   orders: [],
@@ -401,20 +335,20 @@ function loadStateFromStorage() {
     if (raw) {
       const parsed = JSON.parse(raw);
       appState.menu = Array.isArray(parsed.menu) ? parsed.menu : [...DEFAULT_MENU];
-      appState.orders = Array.isArray(parsed.orders) ? parsed.orders : getSeedOrders();
+      appState.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
       appState.tables = Array.isArray(parsed.tables) ? parsed.tables : [1, 2, 3, 4];
       appState.headChefs = Array.isArray(parsed.headChefs) ? parsed.headChefs : [];
-      appState.customers = Array.isArray(parsed.customers) ? parsed.customers : getSeedCustomers();
+      appState.customers = Array.isArray(parsed.customers) ? parsed.customers : [];
       appState.pointsRedemptionRate = typeof parsed.pointsRedemptionRate === 'number' && parsed.pointsRedemptionRate > 0 ? parsed.pointsRedemptionRate : 100;
       appState.lastSavedAt = parsed.lastSavedAt || Date.now();
       persistenceEngine.localLastSavedAt = appState.lastSavedAt;
     } else {
       appState = {
         menu: [...DEFAULT_MENU],
-        orders: getSeedOrders(),
+        orders: [],
         tables: [1, 2, 3, 4],
         headChefs: [],
-        customers: getSeedCustomers(),
+        customers: [],
         pointsRedemptionRate: 100,
         lastSavedAt: Date.now()
       };
